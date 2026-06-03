@@ -1,0 +1,91 @@
+version: '3.9'
+
+services:
+  # ============================================
+  # Backend Service - Express.js + Prisma
+  # ============================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: paris-ponsel-backend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      # Database - SQLite stored in Docker volume
+      DATABASE_URL: "file:/app/data/prod.db"
+
+      # App
+      FRONTEND_URL: "http://localhost"
+      JWT_SECRET: "paris-ponsel-super-secret-key-12345"
+
+      # Email (isi dengan credentials asli)
+      EMAIL_USER: "${EMAIL_USER}"
+      EMAIL_PASS: "${EMAIL_PASS}"
+
+      # Google OAuth
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET}"
+
+      # Midtrans
+      MIDTRANS_SERVER_KEY: "${MIDTRANS_SERVER_KEY}"
+      MIDTRANS_CLIENT_KEY: "${MIDTRANS_CLIENT_KEY}"
+      MIDTRANS_IS_PRODUCTION: "${MIDTRANS_IS_PRODUCTION:-false}"
+
+      # RajaOngkir
+      RAJAONGKIR_API_KEY: "${RAJAONGKIR_API_KEY}"
+      RAJAONGKIR_BASE_URL: "${RAJAONGKIR_BASE_URL:-https://rajaongkir.komerce.id/api/v1}"
+      RAJAONGKIR_ORIGIN_CITY_ID: "${RAJAONGKIR_ORIGIN_CITY_ID:-49}"
+
+    volumes:
+      # Persistent SQLite database
+      - backend_data:/app/data
+      # Persistent uploaded files (product images, sell request images, etc.)
+      - backend_uploads:/app/public/uploads
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/products"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ============================================
+  # Frontend Service - Vue 3 + Nginx
+  # ============================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Vite env vars are baked in at build time
+        VITE_MIDTRANS_CLIENT_KEY: "${MIDTRANS_CLIENT_KEY}"
+        VITE_GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID}"
+    container_name: paris-ponsel-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - app-network
+
+# ============================================
+# Named Volumes - Persistent Data
+# ============================================
+volumes:
+  backend_data:
+    name: paris-ponsel-db
+  backend_uploads:
+    name: paris-ponsel-uploads
+
+# ============================================
+# Network
+# ============================================
+networks:
+  app-network:
+    name: paris-ponsel-network
+    driver: bridge

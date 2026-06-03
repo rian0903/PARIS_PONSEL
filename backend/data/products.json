@@ -1,0 +1,30 @@
+[
+  {
+    "id": "1",
+    "name": "iPhone 13 Pro - Refurbished",
+    "price": 899,
+    "description": "Mint condition refurbished iPhone 13 Pro. 128GB.",
+    "category": "phones"
+  },
+  {
+    "id": "2",
+    "name": "Samsung Galaxy S22",
+    "price": 750,
+    "description": "Used Samsung Galaxy S22. Great condition. 256GB.",
+    "category": "phones"
+  },
+  {
+    "id": "3",
+    "name": "Screen Protector - Universal",
+    "price": 15,
+    "description": "High quality tempered glass screen protector.",
+    "category": "accessories"
+  },
+  {
+    "id": "4",
+    "name": "Fast Charger 20W",
+    "price": 25,
+    "description": "20W USB-C Fast Charger.",
+    "category": "accessories"
+  }
+]

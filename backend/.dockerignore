@@ -1,0 +1,8 @@
+node_modules
+npm-debug.log*
+.env
+data/
+prisma/dev.db
+prisma/dev.db-journal
+prisma/migrations/*/migration.sql
+*.log

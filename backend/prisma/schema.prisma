@@ -1,0 +1,65 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String?
+  phone     String?
+  address   String?
+  role      String   @default("customer")
+  createdAt DateTime @default(now()) @map("created_at")
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  price       Float
+  description String?
+  category    String? // 'phones' | 'accessories'
+  brand       String?
+  imageUrl    String?  @map("image_url")
+  createdAt   DateTime @default(now()) @map("created_at")
+}
+
+model Order {
+  id              String   @id @default(uuid())
+  orderId         String   @unique @map("order_id")
+  date            DateTime @default(now())
+  customerName    String?  @map("customer_name")
+  customerEmail   String?  @map("customer_email")
+  totalAmount     Float    @map("total_amount")
+  status          String   @default("Pending") // 'Pending' | 'Diproses' | 'Dikirim' | 'Selesai'
+  items           String // JSON string in SQLite
+  paymentStatus   String   @default("pending") @map("payment_status")
+  snapToken       String?  @map("snap_token")
+  shippingCost    Float    @default(0) @map("shipping_cost")
+  shippingCourier String?  @map("shipping_courier")
+  shippingService String?  @map("shipping_service")
+  shippingEtd     String?  @map("shipping_etd")
+  destinationCity String?  @map("destination_city")
+  createdAt       DateTime @default(now()) @map("created_at")
+}
+
+model SellRequest {
+  id             String   @id @default(uuid())
+  date           DateTime @default(now())
+  brand          String
+  model          String
+  capacity       String
+  condition      String
+  status         String   @default("Pending")
+  imageFilename  String?  @map("image_filename")
+  estimatedPrice Float?   @map("estimated_price")
+  offeredPrice   Float?   @map("offered_price")
+  sellerEmail    String?  @map("seller_email")
+  notes          String?
+  createdAt      DateTime @default(now()) @map("created_at")
+}
