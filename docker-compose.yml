@@ -11,15 +11,15 @@ services:
     container_name: paris-ponsel-backend
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${BACKEND_PORT:-3000}:3000"
     environment:
       # Database - SQLite stored in Docker volume
-      DATABASE_URL: "file:/app/data/prod.db"
+      DATABASE_URL: "${DATABASE_URL:-file:/app/data/prod.db}"
       NODE_OPTIONS: "--dns-result-order=ipv4first"
 
       # App
-      FRONTEND_URL: "http://localhost"
-      JWT_SECRET: "paris-ponsel-super-secret-key-12345"
+      FRONTEND_URL: "${FRONTEND_URL:-http://localhost:5180}"
+      JWT_SECRET: "${JWT_SECRET:-paris-ponsel-super-secret-key-12345}"
 
       # Email (isi dengan credentials asli)
       EMAIL_USER: "${EMAIL_USER}"
@@ -67,7 +67,7 @@ services:
     container_name: paris-ponsel-frontend
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "${FRONTEND_PORT:-5180}:80"
     depends_on:
       backend:
         condition: service_healthy

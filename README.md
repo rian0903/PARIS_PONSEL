@@ -6,6 +6,12 @@ Antarmuka website dirancang dengan estetika premium bergaya *Obsidian Dark Mode*
 
 ---
 
+## 🚀 Panduan Deployment Cepat
+*   **Untuk Development Lokal (Manual)**: Baca panduan di bawah ini.
+*   **Untuk Production (Docker + Cloudflare Tunnel + Single Domain)**: Silakan baca panduan lengkap di [PRODUCTION_SETUP.md](file:///home/nanda_riansyah/PARIS_PONSEL/PRODUCTION_SETUP.md).
+
+---
+
 ## 🛠 Teknologi yang Digunakan
 
 - **Frontend**:

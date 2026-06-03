@@ -54,7 +54,15 @@ const router = createRouter({
             }
           } catch (e) {}
         }
-        window.location.href = window.location.protocol + '//' + window.location.hostname + ':3000' + tokenParam
+        // Redirect dynamically:
+        // If running under the Vite Dev Server (usually port 5173 or 5174), redirect to separate backend port :3000
+        // Otherwise (Docker local port 5180 or Production empty/80/443), redirect to relative path /admin/
+        const isDevServer = window.location.port === '5173' || window.location.port === '5174';
+        if (isDevServer) {
+          window.location.href = window.location.protocol + '//' + window.location.hostname + ':3000' + tokenParam;
+        } else {
+          window.location.href = '/admin/' + tokenParam;
+        }
       }
     },
     // ✅ Catch-all 404
