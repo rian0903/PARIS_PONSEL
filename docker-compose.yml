@@ -15,6 +15,7 @@ services:
     environment:
       # Database - SQLite stored in Docker volume
       DATABASE_URL: "file:/app/data/prod.db"
+      NODE_OPTIONS: "--dns-result-order=ipv4first"
 
       # App
       FRONTEND_URL: "http://localhost"

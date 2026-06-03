@@ -49,6 +49,26 @@
         </div>
       </div>
 
+      <!-- Available Bundles for Cross-selling -->
+      <div v-if="bundles && bundles.length" class="bundles-section mt-5 animate-fade-in">
+        <h3 class="font-headline section-title mb-4">🎁 Paket Hemat Bundling</h3>
+        <div class="bundles-grid">
+          <div v-for="b in bundles" :key="b.id" class="bundle-card glass-card">
+            <h4 class="font-headline text-gradient">{{ b.name }}</h4>
+            <p class="bundle-desc mt-2">{{ b.description }}</p>
+            <div class="bundle-footer mt-4">
+              <div class="bundle-price-box">
+                <span class="bundle-label">Harga Paket:</span>
+                <span class="bundle-price font-headline">Rp {{ formatPrice(b.packagePrice) }}</span>
+              </div>
+              <button class="btn-primary btn-sm" @click="addBundleToCart(b)">
+                Beli Paket
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Order Summary Sidebar -->
       <div class="order-summary">
         <div class="summary-card glass-card">
@@ -99,7 +119,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCart } from '../composables/useCart'
 import { useAuth } from '../composables/useAuth'
@@ -110,6 +130,48 @@ const { user } = useAuth()
 const isLoading = ref(false)
 const showClearConfirm = ref(false)
 const toast = ref({ show: false, message: '', type: 'success' })
+
+const bundles = ref([])
+
+const fetchBundles = async () => {
+  try {
+    const res = await fetch('/api/bundles')
+    if (res.ok) bundles.value = await res.json()
+  } catch (err) { console.error('Failed to load bundles:', err) }
+}
+
+const addBundleToCart = async (bundle) => {
+  try {
+    const productIds = JSON.parse(bundle.productIds)
+    const fetchedProducts = []
+    for (const pid of productIds) {
+      const res = await fetch(`/api/products/${pid}`)
+      if (res.ok) {
+        fetchedProducts.push(await res.json())
+      }
+    }
+    
+    if (fetchedProducts.length === 0) return
+    
+    // Calculate prorated price factors
+    const totalOriginalPrice = fetchedProducts.reduce((sum, p) => sum + p.price, 0)
+    const factor = bundle.packagePrice / totalOriginalPrice
+    
+    fetchedProducts.forEach(p => {
+      const customPrice = Math.round(p.price * factor)
+      addToCart(p, null, customPrice)
+    })
+    
+    showToast(`Paket Bundling "${bundle.name}" ditambahkan!`)
+  } catch (err) {
+    console.error('Failed to add bundle to cart:', err)
+    showToast('Gagal menambahkan paket bundling.', 'error')
+  }
+}
+
+onMounted(() => {
+  fetchBundles()
+})
 
 const formatPrice = (val) => Number(val).toLocaleString('id-ID')
 
@@ -440,4 +502,62 @@ const handleCheckout = () => {
 
 .modal-fade-enter-active, .modal-fade-leave-active { transition: var(--transition-smooth); }
 .modal-fade-enter-from, .modal-fade-leave-to { opacity: 0; }
+
+/* Bundles Cross-selling Styles */
+.bundles-section {
+  width: 100%;
+}
+.bundles-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+@media (min-width: 640px) {
+  .bundles-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.bundle-card {
+  padding: 1.75rem;
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(135deg, rgba(28, 27, 29, 0.45) 0%, rgba(14, 14, 16, 0.6) 100%);
+  display: flex;
+  flex-direction: column;
+}
+.bundle-card h4 {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.bundle-desc {
+  font-size: 0.8rem;
+  color: var(--on-surface-variant);
+  line-height: 1.5;
+  flex-grow: 1;
+}
+.bundle-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  padding-top: 1rem;
+}
+.bundle-price-box {
+  display: flex;
+  flex-direction: column;
+}
+.bundle-label {
+  font-size: 0.65rem;
+  color: var(--on-surface-variant);
+}
+.bundle-price {
+  font-size: 1.2rem;
+  color: var(--primary);
+  font-weight: 700;
+}
+.btn-sm {
+  padding: 0.5rem 1rem;
+  font-size: 0.75rem;
+  border-radius: 0.35rem;
+}
 </style>

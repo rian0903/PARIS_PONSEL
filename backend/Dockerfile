@@ -22,8 +22,11 @@ COPY . .
 # Generate Prisma client
 RUN npx prisma generate
 
+# Make entrypoint executable
+RUN chmod +x /app/entrypoint.sh
+
 # Expose backend port
 EXPOSE 3000
 
-# Start the server
-CMD ["node", "server.js"]
+# Start the server (runs migrations first, then starts)
+CMD ["/bin/sh", "/app/entrypoint.sh"]

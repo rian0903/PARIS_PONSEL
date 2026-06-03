@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Backend Admin Dashboard</title>
-    <!-- Modern Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>Paris Ponsel - Admin Dashboard Portal</title>
+    <!-- Premium Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="admin.css">
 </head>
 <body>
@@ -13,142 +14,520 @@
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <h2>Admin Panel</h2>
+                <h2 class="font-headline text-gradient">PARIS PONSEL</h2>
+                <small class="admin-role-badge">ADMIN PORTAL</small>
             </div>
             <ul class="nav-links">
-                <li class="active" data-target="overview-section">📊 Overview</li>
-                <li data-target="products-section">📁 Produk</li>
-                <li data-target="orders-section">🛒 Pesanan</li>
-                <li data-target="profile-section">👤 Profil</li>
-                <li id="logout-btn" style="color: #ef4444; border-top: 1px solid #374151; margin-top: 20px;">🚪 Keluar</li>
+                <li class="active" data-target="overview-section">
+                    <span class="material-symbols-outlined">analytics</span>
+                    <span>Overview & KPI</span>
+                </li>
+                <li data-target="products-section">
+                    <span class="material-symbols-outlined">inventory_2</span>
+                    <span>Manajemen Produk</span>
+                </li>
+                <li data-target="variants-section">
+                    <span class="material-symbols-outlined">layers</span>
+                    <span>Varian & Stok</span>
+                </li>
+                <li data-target="banners-section">
+                    <span class="material-symbols-outlined">view_carousel</span>
+                    <span>Banners Promo</span>
+                </li>
+                <li data-target="themes-section">
+                    <span class="material-symbols-outlined">palette</span>
+                    <span>Tema Musiman</span>
+                </li>
+                <li data-target="flashsale-section">
+                    <span class="material-symbols-outlined">bolt</span>
+                    <span>Flash Sale</span>
+                </li>
+                <li data-target="coupons-section">
+                    <span class="material-symbols-outlined">confirmation_number</span>
+                    <span>Kupon Diskon</span>
+                </li>
+                <li data-target="reviews-section">
+                    <span class="material-symbols-outlined">rate_review</span>
+                    <span>Moderasi Ulasan</span>
+                </li>
+                <li data-target="orders-section">
+                    <span class="material-symbols-outlined">shopping_cart</span>
+                    <span>Daftar Pesanan</span>
+                </li>
+                <li data-target="profile-section">
+                    <span class="material-symbols-outlined">manage_accounts</span>
+                    <span>Edit Profil</span>
+                </li>
+                <li id="logout-btn" class="logout-link">
+                    <span class="material-symbols-outlined">logout</span>
+                    <span>Keluar</span>
+                </li>
             </ul>
         </aside>
 
         <!-- Main Content -->
         <main class="main-content">
             <header class="topbar">
-                <h1 id="topbar-title">Dashboard Overview</h1>
+                <h1 id="topbar-title" class="font-headline">Dashboard Overview</h1>
+                <div class="admin-profile-shortcut">
+                    <span class="material-symbols-outlined">account_circle</span>
+                    <span id="top-admin-name">Admin</span>
+                </div>
             </header>
 
-            <!-- OVERVIEW SECTION -->
-            <section id="overview-section" class="content-section active">
-                <h2 style="margin-bottom:1.5rem;">Ringkasan Bisnis</h2>
-                <div class="kpi-grid">
-                    <div class="kpi-card">
-                        <div class="kpi-icon">📦</div>
-                        <div class="kpi-info"><span id="kpi-products">—</span><small>Total Produk Aktif</small></div>
+            <div class="main-body">
+                <!-- 1. OVERVIEW & KPI SECTION -->
+                <section id="overview-section" class="content-section active">
+                    <div class="kpi-grid">
+                        <div class="kpi-card highlight">
+                            <span class="material-symbols-outlined kpi-icon">inventory</span>
+                            <div class="kpi-info">
+                                <span id="kpi-products">—</span>
+                                <small>Total Produk Aktif</small>
+                            </div>
+                        </div>
+                        <div class="kpi-card highlight-purple">
+                            <span class="material-symbols-outlined kpi-icon">shopping_bag</span>
+                            <div class="kpi-info">
+                                <span id="kpi-orders">—</span>
+                                <small>Total Pesanan Masuk</small>
+                            </div>
+                        </div>
+                        <div class="kpi-card highlight-green">
+                            <span class="material-symbols-outlined kpi-icon">percent</span>
+                            <div class="kpi-info">
+                                <span id="kpi-conversion">—</span>
+                                <small>Konversi Keranjang</small>
+                            </div>
+                        </div>
+                        <div class="kpi-card highlight-red">
+                            <span class="material-symbols-outlined kpi-icon">shopping_cart_off</span>
+                            <div class="kpi-info">
+                                <span id="kpi-abandoned">—</span>
+                                <small>Keranjang Ditinggalkan</small>
+                            </div>
+                        </div>
                     </div>
-                    <div class="kpi-card">
-                        <div class="kpi-icon">🛒</div>
-                        <div class="kpi-info"><span id="kpi-orders">—</span><small>Total Pesanan Masuk</small></div>
+
+                    <div class="analytics-row">
+                        <!-- Popular Products -->
+                        <div class="analytics-col glass-card">
+                            <h3 class="font-headline mb-3 text-gradient">🔥 Produk Terpopuler</h3>
+                            <div class="table-container">
+                                <table id="popular-products-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Nama Produk</th>
+                                            <th>Jumlah Terjual</th>
+                                            <th>Estimasi Omset</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Will be populated dynamic -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Abandoned Carts -->
+                        <div class="analytics-col glass-card">
+                            <h3 class="font-headline mb-3 text-gradient">🛒 Keranjang Terbengkalai</h3>
+                            <div class="table-container">
+                                <table id="abandoned-carts-table">
+                                    <thead>
+                                        <tr>
+                                            <th>User Email</th>
+                                            <th>Jumlah Item</th>
+                                            <th>Terakhir Diperbarui</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Will be populated dynamic -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </div>
+                </section>
 
-                </div>
-            </section>
+                <!-- 2. PRODUCTS SECTION -->
+                <section id="products-section" class="content-section">
+                    <div class="section-header">
+                        <h2 class="font-headline">Manajemen Katalog Produk</h2>
+                        <button class="btn-primary" onclick="openProductModal()">
+                            <span class="material-symbols-outlined">add</span> Tambah Produk
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table id="products-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nama Produk</th>
+                                    <th>Merek</th>
+                                    <th>Harga</th>
+                                    <th>Kategori</th>
+                                    <th>Deskripsi</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- dynamic -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
 
-            <!-- Products Section -->
-            <section id="products-section" class="content-section">
-                <div class="section-header">
-                    <h2>Manajemen Produk</h2>
-                    <button class="btn-primary" onclick="openProductModal()">+ Tambah Produk</button>
-                </div>
-                <div class="table-container">
-                    <table id="products-table">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Nama Produk</th>
-                                <th>Merek</th>
-                                <th>Harga</th>
-                                <th>Kategori</th>
-                                <th>Deskripsi</th>
-                                <th>Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <!-- Product rows will be populated here -->
-                        </tbody>
-                    </table>
-                </div>
-            </section>
+                <!-- 3. VARIANTS & STOK SECTION -->
+                <section id="variants-section" class="content-section">
+                    <h2 class="font-headline mb-4">Pengelolaan Varian & Stok Produk</h2>
+                    <div class="variant-layout-grid">
+                        <div class="glass-card">
+                            <h3 class="mb-3">Pilih Produk</h3>
+                            <div class="form-group">
+                                <select id="variant-product-select" class="form-input" onchange="loadProductVariants()">
+                                    <option value="" disabled selected>Pilih produk...</option>
+                                    <!-- dynamic -->
+                                </select>
+                            </div>
 
-            <!-- Orders Section -->
-            <section id="orders-section" class="content-section">
-                <div class="section-header">
-                    <h2>Daftar Pesanan Belanja</h2>
-                </div>
-                <div class="table-container">
-                    <table id="orders-table">
-                        <thead>
-                            <tr>
-                                <th>Order ID</th>
-                                <th>Tanggal</th>
-                                <th>Detail Pelanggan</th>
-                                <th>Total Harga</th>
-                                <th>Status</th>
-                                <th>Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <!-- Order rows will be populated here -->
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-
-            <!-- Profile Section -->
-            <section id="profile-section" class="content-section">
-                <div class="section-header">
-                    <h2>Pengaturan Profil</h2>
-                </div>
-                <div style="max-width: 480px; background: var(--surface); padding: 25px; border-radius: 8px; border: 1px solid var(--border);">
-                    <form id="admin-profile-form">
-                        <div class="form-group">
-                            <label>Nama Lengkap</label>
-                            <input type="text" id="profile-name" required>
+                            <div id="product-stock-control-area" style="display: none;" class="mt-4 border-top pt-3">
+                                <h4 class="mb-3 font-headline text-gradient">Stok Utama & Tag</h4>
+                                <form id="stock-tag-form">
+                                    <div class="form-group">
+                                        <label>Stok Utama</label>
+                                        <input type="number" id="variant-parent-stock" required class="form-input">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Batas Minimum Stok Menipis (Scarcity)</label>
+                                        <input type="number" id="variant-parent-low-limit" required class="form-input">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Kurasi / Tag Produk</label>
+                                        <select id="variant-parent-tag" class="form-input">
+                                            <option value="">Tanpa Tag</option>
+                                            <option value="best-seller">Best Seller</option>
+                                            <option value="trending">Trending</option>
+                                            <option value="recommended">Rekomendasi Pekan Ini</option>
+                                        </select>
+                                    </div>
+                                    <button type="submit" class="btn-primary" style="width: 100%;">Simpan Stok & Tag</button>
+                                </form>
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label>Email Admin</label>
-                            <input type="email" id="profile-email" required>
-                        </div>
-                        <div class="form-group">
-                            <label>Kata Sandi Baru</label>
-                            <input type="password" id="profile-password" placeholder="Kosongkan jika tidak ingin diubah">
-                        </div>
-                        <div id="profile-msg" style="margin-bottom: 15px; font-weight: 600; font-size: 0.9em; display: none;"></div>
-                        <button type="submit" class="btn-primary" style="width: 100%; padding: 12px; font-weight: 600; border-radius: 6px;">Simpan Perubahan</button>
-                    </form>
-                </div>
-            </section>
 
+                        <div class="glass-card" id="variants-management-area" style="display: none;">
+                            <h3 class="font-headline text-gradient mb-3">Varian Aktif</h3>
+                            <div id="variants-list" class="variants-list mb-4">
+                                <!-- dynamic list -->
+                            </div>
+
+                            <h4 class="border-top pt-3 mb-3">Tambah Varian Baru</h4>
+                            <form id="add-variant-form">
+                                <div class="form-group">
+                                    <label>Nama Varian (Contoh: Sierra Blue 128GB)</label>
+                                    <input type="text" id="var-name" required class="form-input" placeholder="Warna/Spesifikasi">
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label>Stok</label>
+                                        <input type="number" id="var-stock" required class="form-input">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Harga Override (Optional)</label>
+                                        <input type="number" id="var-price" class="form-input" placeholder="Gunakan harga utama jika kosong">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>URL Gambar Varian</label>
+                                    <input type="url" id="var-image" class="form-input" placeholder="https://...">
+                                </div>
+                                <button type="submit" class="btn-primary" style="width: 100%;">Tambah Varian</button>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. BANNERS SECTION -->
+                <section id="banners-section" class="content-section">
+                    <h2 class="font-headline mb-4">Manajemen Banner & Slider Promo</h2>
+                    <div class="banner-layout-grid">
+                        <div class="glass-card">
+                            <h3 class="mb-3">Unggah Banner Baru</h3>
+                            <form id="banner-form">
+                                <div class="form-group">
+                                    <label>Judul Promo</label>
+                                    <input type="text" id="banner-title" class="form-input" placeholder="Contoh: Diskon Akhir Tahun">
+                                </div>
+                                <div class="form-group">
+                                    <label>Gambar URL *</label>
+                                    <input type="url" id="banner-image" required class="form-input" placeholder="https://...">
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label>Link Tujuan (Routing)</label>
+                                        <input type="text" id="banner-link" class="form-input" placeholder="/accessories">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Urutan Tampil (Order)</label>
+                                        <input type="number" id="banner-order" class="form-input" value="0" min="0">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn-primary" style="width: 100%;">Tambah Banner</button>
+                            </form>
+                        </div>
+
+                        <div class="glass-card">
+                            <h3 class="mb-3">Daftar Banner Aktif</h3>
+                            <div id="banners-list" class="banners-list">
+                                <!-- dynamic banner items -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. THEMES SECTION -->
+                <section id="themes-section" class="content-section">
+                    <h2 class="font-headline mb-4">Pengaturan Tema & Mode Musiman</h2>
+                    <div class="glass-card" style="max-width: 600px;">
+                        <h3 class="mb-4">Ubah Tema Warna Real-Time</h3>
+                        <form id="theme-form">
+                            <div class="form-group">
+                                <label>Warna Utama (Primary Color)</label>
+                                <div class="color-picker-wrapper">
+                                    <input type="color" id="theme-primary-picker" class="color-input">
+                                    <input type="text" id="theme-primary-hex" class="form-input">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Warna Kedua (Secondary Color)</label>
+                                <div class="color-picker-wrapper">
+                                    <input type="color" id="theme-secondary-picker" class="color-input">
+                                    <input type="text" id="theme-secondary-hex" class="form-input">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Mode Musiman (Seasonal Mode)</label>
+                                <select id="theme-season" class="form-input">
+                                    <option value="default">Default Dark Mode</option>
+                                    <option value="ramadhan">Ramadhan Kareem Theme</option>
+                                    <option value="harbolnas">Mega Sale Harbolnas Theme</option>
+                                    <option value="newyear">New Year Eve Theme</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn-primary" style="width: 100%; padding: 12px; font-weight: 600;">Simpan & Terapkan Tema</button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- 6. FLASHSALE SECTION -->
+                <section id="flashsale-section" class="content-section">
+                    <h2 class="font-headline mb-4">Flash Sale Campaign Manager</h2>
+                    <div class="flash-layout-grid">
+                        <div class="glass-card">
+                            <h3 class="mb-3">Buat Kampanye Flash Sale</h3>
+                            <form id="flashsale-form">
+                                <div class="form-group">
+                                    <label>Pilih Produk</label>
+                                    <select id="flash-product-select" required class="form-input">
+                                        <option value="" disabled selected>Pilih produk...</option>
+                                        <!-- dynamic -->
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Harga Flash Sale (Rp)</label>
+                                    <input type="number" id="flash-price" required class="form-input" placeholder="Contoh: 7500000">
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label>Waktu Mulai</label>
+                                        <input type="datetime-local" id="flash-start" required class="form-input">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Waktu Selesai</label>
+                                        <input type="datetime-local" id="flash-end" required class="form-input">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn-primary" style="width: 100%;">Aktifkan Flash Sale</button>
+                            </form>
+                        </div>
+
+                        <div class="glass-card">
+                            <h3 class="mb-3">Kampanye Terjadwal / Aktif</h3>
+                            <div class="table-container">
+                                <table id="flashsales-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Produk</th>
+                                            <th>Harga Promo</th>
+                                            <th>Mulai</th>
+                                            <th>Berakhir</th>
+                                            <th>Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- dynamic -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. COUPONS SECTION -->
+                <section id="coupons-section" class="content-section">
+                    <h2 class="font-headline mb-4">Manajemen Kupon & Kode Promo</h2>
+                    <div class="coupon-layout-grid">
+                        <div class="glass-card">
+                            <h3 class="mb-3">Buat Kupon Diskon</h3>
+                            <form id="coupon-form">
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label>Kode Kupon</label>
+                                        <input type="text" id="coupon-code" required class="form-input uppercase" placeholder="Contoh: DISKON10">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Tipe Diskon</label>
+                                        <select id="coupon-type" class="form-input">
+                                            <option value="percentage">Persentase (%)</option>
+                                            <option value="fixed">Nominal Tetap (Rp)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label>Nilai Potongan</label>
+                                        <input type="number" id="coupon-value" required class="form-input" placeholder="Contoh: 10 atau 50000">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Min. Belanja (Rp)</label>
+                                        <input type="number" id="coupon-min-spend" class="form-input" placeholder="0">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label>Kuota Kupon</label>
+                                        <input type="number" id="coupon-quota" required class="form-input" placeholder="100">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Masa Berlaku</label>
+                                        <input type="date" id="coupon-expiry" required class="form-input">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn-primary" style="width: 100%;">Buat Kode Kupon</button>
+                            </form>
+                        </div>
+
+                        <div class="glass-card">
+                            <h3 class="mb-3">Daftar Kode Promo</h3>
+                            <div class="table-container">
+                                <table id="coupons-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Kode</th>
+                                            <th>Potongan</th>
+                                            <th>Min. Belanja</th>
+                                            <th>Kuota/Pakai</th>
+                                            <th>Kadaluarsa</th>
+                                            <th>Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- dynamic -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 8. REVIEWS SECTION -->
+                <section id="reviews-section" class="content-section">
+                    <h2 class="font-headline mb-4">Moderasi Ulasan Pelanggan</h2>
+                    <div class="glass-card">
+                        <h3 class="mb-3">Daftar Ulasan Menunggu Moderasi</h3>
+                        <div id="pending-reviews-list" class="pending-reviews-list">
+                            <!-- dynamic reviews -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 9. ORDERS SECTION -->
+                <section id="orders-section" class="content-section">
+                    <div class="section-header">
+                        <h2 class="font-headline">Daftar Pesanan Belanja</h2>
+                    </div>
+                    <div class="table-container">
+                        <table id="orders-table">
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Tanggal</th>
+                                    <th>Detail Pelanggan</th>
+                                    <th>Total Harga</th>
+                                    <th>Status</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- dynamic -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- 10. PROFILE SECTION -->
+                <section id="profile-section" class="content-section">
+                    <div class="section-header">
+                        <h2 class="font-headline">Pengaturan Profil Admin</h2>
+                    </div>
+                    <div class="glass-card" style="max-width: 480px;">
+                        <form id="admin-profile-form">
+                            <div class="form-group">
+                                <label>Nama Lengkap</label>
+                                <input type="text" id="profile-name" required class="form-input">
+                            </div>
+                            <div class="form-group">
+                                <label>Email Admin</label>
+                                <input type="email" id="profile-email" required class="form-input">
+                            </div>
+                            <div class="form-group">
+                                <label>Kata Sandi Baru</label>
+                                <input type="password" id="profile-password" placeholder="Kosongkan jika tidak ingin diubah" class="form-input">
+                            </div>
+                            <div id="profile-msg" class="profile-msg" style="display: none;"></div>
+                            <button type="submit" class="btn-primary" style="width: 100%; padding: 12px; font-weight: 600;">Simpan Perubahan</button>
+                        </form>
+                    </div>
+                </section>
+            </div>
         </main>
     </div>
 
-    <!-- Product Modal -->
+    <!-- Product Add/Edit Modal -->
     <div id="product-modal" class="modal">
-        <div class="modal-content">
+        <div class="modal-content glass-card">
             <div class="modal-header">
-                <h3 id="modal-title">Tambah Produk</h3>
+                <h3 id="modal-title" class="font-headline text-gradient">Tambah Produk</h3>
                 <span class="close-btn" onclick="closeModal('product-modal')">&times;</span>
             </div>
             <form id="product-form">
                 <input type="hidden" id="prod-id">
                 <div class="form-group">
                     <label>Nama Produk</label>
-                    <input type="text" id="prod-name" required>
+                    <input type="text" id="prod-name" required class="form-input">
                 </div>
                 <div class="form-group">
                     <label>Merek (Brand)</label>
-                    <input type="text" id="prod-brand" required placeholder="Contoh: Apple, Samsung, ASUS, Xiaomi">
+                    <input type="text" id="prod-brand" required placeholder="Apple, Samsung, ASUS, Xiaomi" class="form-input">
                 </div>
                 <div class="form-group">
-                    <label>Harga ($)</label>
-                    <input type="number" id="prod-price" required>
+                    <label>Harga (Rp)</label>
+                    <input type="number" id="prod-price" required class="form-input">
                 </div>
                 <div class="form-group">
                     <label>Kategori</label>
-                    <select id="prod-category" required>
+                    <select id="prod-category" required class="form-input">
                         <option value="phones">Handphone</option>
                         <option value="tablet">Tablet</option>
                         <option value="laptop">Laptop</option>
@@ -158,46 +537,45 @@
                 </div>
                 <div class="form-group">
                     <label>Deskripsi</label>
-                    <textarea id="prod-desc" rows="3" required></textarea>
+                    <textarea id="prod-desc" rows="3" required class="form-input"></textarea>
                 </div>
                 <div class="form-group">
                     <label>Gambar Produk</label>
-                    <input type="file" id="prod-image" accept="image/*">
+                    <input type="file" id="prod-image" accept="image/*" class="form-input">
                 </div>
-                <button type="submit" class="btn-primary" style="width: 100%;">Simpan Produk</button>
+                <button type="submit" class="btn-primary" style="width: 100%; padding: 12px; font-weight: 600; margin-top: 10px;">Simpan Produk</button>
             </form>
         </div>
     </div>
 
-
-    <script src="admin.js"></script>
-
     <!-- Login Modal -->
-    <div id="login-modal" class="modal" style="display: none; background-color: rgba(17, 24, 39, 0.95); backdrop-filter: blur(8px); z-index: 9999;">
-        <div class="modal-content" style="max-width: 420px; padding: 40px; border-radius: 12px; border: 1px solid var(--border); background-color: var(--surface);">
+    <div id="login-modal" class="modal" style="display: none; background-color: rgba(10, 10, 12, 0.95); backdrop-filter: blur(12px); z-index: 9999;">
+        <div class="modal-content glass-card" style="max-width: 420px; padding: 40px; border: 1px solid rgba(0, 229, 255, 0.25);">
             <div class="modal-header" style="border-bottom: none; margin-bottom: 10px; justify-content: center; padding-bottom: 0;">
-                <h2 style="font-size: 1.75rem; font-weight: 700; color: var(--primary);">Paris Ponsel</h2>
+                <h2 class="font-headline text-gradient" style="font-size: 2rem;">PARIS PONSEL</h2>
             </div>
-            <p style="text-align: center; font-size: 0.875rem; color: var(--text-muted); margin-bottom: 25px;">
-                Admin Dashboard Portal
+            <p style="text-align: center; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 25px; letter-spacing: 0.1em; font-weight: 600;">
+                ADMIN PORTAL DASHBOARD
             </p>
             <form id="admin-login-form">
                 <div class="form-group">
-                    <label style="font-weight: 600; color: var(--text-main);">Email Admin</label>
-                    <input type="email" id="login-email" required placeholder="admin@parisponsel.com" style="padding: 12px;">
+                    <label style="color: var(--text-main);">Email Admin</label>
+                    <input type="email" id="login-email" required placeholder="admin@parisponsel.com" class="form-input" style="padding: 12px;">
                 </div>
                 <div class="form-group" style="margin-bottom: 20px;">
-                    <label style="font-weight: 600; color: var(--text-main);">Kata Sandi</label>
-                    <input type="password" id="login-password" required placeholder="••••••••" style="padding: 12px;">
+                    <label style="color: var(--text-main);">Kata Sandi</label>
+                    <input type="password" id="login-password" required placeholder="••••••••" class="form-input" style="padding: 12px;">
                 </div>
-                <div id="login-error-msg" style="color: var(--danger); font-size: 0.85rem; margin-bottom: 20px; display: none; text-align: center; font-weight: 600;">
+                <div id="login-error-msg" class="login-error-msg" style="display: none;">
                     Email atau password salah!
                 </div>
-                <button type="submit" class="btn-primary" style="width: 100%; padding: 14px; font-size: 1rem; border-radius: 8px; font-weight: 600; letter-spacing: 0.025em; display: flex; align-items: center; justify-content: center;">
+                <button type="submit" class="btn-primary" style="width: 100%; padding: 14px; font-size: 1rem; border-radius: 8px; font-weight: 600;">
                     Masuk Sekarang
                 </button>
             </form>
         </div>
     </div>
+
+    <script src="admin.js"></script>
 </body>
 </html>

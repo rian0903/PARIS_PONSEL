@@ -40,6 +40,23 @@ const router = createRouter({
       name: 'profile',
       component: () => import('../views/ProfileView.vue')
     },
+    {
+      path: '/admin',
+      name: 'admin',
+      beforeEnter: (to, from, next) => {
+        const sessionStr = localStorage.getItem('paris_ponsel_session');
+        let tokenParam = '';
+        if (sessionStr) {
+          try {
+            const session = JSON.parse(sessionStr);
+            if (session.access_token) {
+              tokenParam = '?token=' + encodeURIComponent(session.access_token);
+            }
+          } catch (e) {}
+        }
+        window.location.href = window.location.protocol + '//' + window.location.hostname + ':3000' + tokenParam
+      }
+    },
     // ✅ Catch-all 404
     {
       path: '/privacy-policy',

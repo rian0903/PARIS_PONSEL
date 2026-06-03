@@ -19,14 +19,20 @@ model User {
 }
 
 model Product {
-  id          String   @id @default(uuid())
-  name        String
-  price       Float
-  description String?
-  category    String? // 'phones' | 'accessories'
-  brand       String?
-  imageUrl    String?  @map("image_url")
-  createdAt   DateTime @default(now()) @map("created_at")
+  id            String           @id @default(uuid())
+  name          String
+  price         Float
+  description   String?
+  category      String? // 'phones' | 'accessories'
+  brand         String?
+  imageUrl      String?          @map("image_url")
+  stock         Int              @default(10)
+  lowStockLimit Int              @default(3) @map("low_stock_limit")
+  curationTag   String?          @map("curation_tag") // 'best-seller' | 'trending' | 'recommended'
+  createdAt     DateTime         @default(now()) @map("created_at")
+  variants      ProductVariant[]
+  flashSales    FlashSale[]
+  reviews       Review[]
 }
 
 model Order {
@@ -63,3 +69,101 @@ model SellRequest {
   notes          String?
   createdAt      DateTime @default(now()) @map("created_at")
 }
+
+model ProductVariant {
+  id        String   @id @default(uuid())
+  productId String   @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name      String   // e.g., "Hitam", "64GB"
+  stock     Int      @default(0)
+  price     Float?   // Optional override price
+  imageUrl  String?  @map("image_url") // Bound image
+  createdAt DateTime @default(now()) @map("created_at")
+}
+
+model Banner {
+  id        String   @id @default(uuid())
+  imageUrl  String   @map("image_url")
+  linkUrl   String?  @map("link_url")
+  title     String?
+  order     Int      @default(0)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+}
+
+model ThemeSetting {
+  id             String   @id @default(uuid())
+  primaryColor   String   @default("#00E5FF") @map("primary_color")
+  secondaryColor String   @default("#00838F") @map("secondary_color")
+  seasonTheme    String   @default("default") @map("season_theme") // 'default' | 'ramadhan' | 'harbolnas' | 'newyear'
+  isActive       Boolean  @default(true) @map("is_active")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+}
+
+model FlashSale {
+  id         String   @id @default(uuid())
+  productId  String   @map("product_id")
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  flashPrice Float    @map("flash_price")
+  startTime  DateTime @map("start_time")
+  endTime    DateTime @map("end_time")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+}
+
+model Bundle {
+  id           String   @id @default(uuid())
+  name         String
+  description  String?
+  productIds   String   // JSON array of product IDs
+  packagePrice Float    @map("package_price")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+}
+
+model Coupon {
+  id            String   @id @default(uuid())
+  code          String   @unique
+  discountType  String   @default("percentage") @map("discount_type") // 'percentage' | 'fixed'
+  discountValue Float    @map("discount_value")
+  minSpend      Float    @default(0) @map("min_spend")
+  quota         Int      @default(100)
+  usedCount     Int      @default(0) @map("used_count")
+  expiryDate    DateTime @map("expiry_date")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+}
+
+model PopUpTrigger {
+  id           String   @id @default(uuid())
+  triggerType  String   @map("trigger_type") // 'inactivity' | 'exit_intent'
+  triggerValue Int      @default(120) @map("trigger_value") // value in seconds
+  discountCode String?  @map("discount_code")
+  title        String
+  message      String
+  imageUrl     String?  @map("image_url")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+}
+
+model Review {
+  id            String   @id @default(uuid())
+  productId     String   @map("product_id")
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  rating        Int      @default(5)
+  comment       String
+  customerName  String   @map("customer_name")
+  customerEmail String   @map("customer_email")
+  imageUrl      String?  @map("image_url")
+  isApproved    Boolean  @default(false) @map("is_approved")
+  createdAt     DateTime @default(now()) @map("created_at")
+}
+
+model CartActivity {
+  id          String   @id @default(uuid())
+  userEmail   String?  @map("user_email")
+  items       String   // JSON string of cart items
+  isConverted Boolean  @default(false) @map("is_converted") // Turned into an order?
+  updatedAt   DateTime @updatedAt @map("updated_at")
+}
+

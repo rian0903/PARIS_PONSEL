@@ -150,6 +150,28 @@
             </div>
           </div>
 
+          <!-- Accessory Recommendations (Cross-selling) -->
+          <div v-if="accessoryRecommendations.length" class="recommendations-box mt-4 border-top pt-3">
+            <h4 class="font-headline text-xs text-primary mb-2">Tambah Aksesoris Pelengkap?</h4>
+            <div class="rec-items">
+              <div v-for="p in accessoryRecommendations" :key="p.id" class="rec-item d-flex align-items-center justify-content-between mb-2">
+                <div class="d-flex align-items-center gap-2">
+                  <div class="rec-img">
+                    <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.name" />
+                    <span v-else class="material-symbols-outlined">devices</span>
+                  </div>
+                  <div class="rec-info">
+                    <span class="rec-name font-headline text-xs">{{ p.name }}</span>
+                    <span class="rec-price">Rp {{ formatPrice(p.price) }}</span>
+                  </div>
+                </div>
+                <button class="btn-add-rec btn-sm px-2 py-1" @click="addAccessoryToCart(p)">
+                  + Tambah
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div class="divider"></div>
 
           <div class="summary-rows">
@@ -161,6 +183,25 @@
               <span>Biaya Pengiriman</span>
               <span v-if="selectedService" class="text-primary font-headline">Rp {{ formatPrice(selectedService.cost) }}</span>
               <span v-else class="text-muted">Pilih lokasi & kurir</span>
+            </div>
+            <div class="summary-row" v-if="appliedCoupon">
+              <span class="text-primary">Diskon Kupon ({{ appliedCoupon.code }})</span>
+              <span class="text-primary font-headline">- Rp {{ formatPrice(couponDiscount) }}</span>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- Coupon Input Section -->
+          <div class="coupon-section mb-4">
+            <label class="form-label text-xs">Punya Kupon Promo?</label>
+            <div class="coupon-input-wrap mt-1">
+              <input type="text" v-model="couponCodeInput" placeholder="Masukkan kode kupon" class="form-input text-xs flex-1 uppercase" :disabled="appliedCoupon" />
+              <button v-if="!appliedCoupon" class="btn-outline btn-sm px-3 ml-2" @click="applyCoupon" :disabled="!couponCodeInput.trim()">Gunakan</button>
+              <button v-else class="btn-clear-coupon btn-sm px-3 ml-2" @click="removeCoupon">Hapus</button>
+            </div>
+            <div v-if="couponMessage" class="coupon-message mt-2" :class="couponStatus">
+              {{ couponMessage }}
             </div>
           </div>
 
@@ -192,13 +233,15 @@
             <span class="material-symbols-outlined">lock</span>
             Sistem pembayaran terenkripsi & aman oleh Midtrans
           </p>
-        </div>
 
-        <!-- Payment Badges -->
-        <div class="methods-card glass-card">
-          <p class="methods-label font-headline">Channel Pembayaran Didukung</p>
-          <div class="methods-grid">
-            <span v-for="m in ['GoPay','OVO','DANA','QRIS','BCA VA','BNI VA','Mandiri VA','Alfamart']" :key="m" class="method-badge">{{ m }}</span>
+          <div class="divider"></div>
+
+          <!-- Payment Badges -->
+          <div class="methods-section">
+            <p class="methods-label font-headline">Channel Pembayaran Didukung</p>
+            <div class="methods-grid">
+              <span v-for="m in ['GoPay','OVO','DANA','QRIS','BCA VA','BNI VA','Mandiri VA','Alfamart']" :key="m" class="method-badge">{{ m }}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -213,10 +256,80 @@ import { useCart } from '../composables/useCart'
 import { useAuth } from '../composables/useAuth'
 
 const router = useRouter()
-const { cartItems, cartTotal, clearCart } = useCart()
+const { cartItems, cartTotal, clearCart, addToCart } = useCart()
 const { user, isAuthReady, getToken } = useAuth()
 
 const form = ref({ name: '', email: '', phone: '', address: '', postal: '', notes: '' })
+
+// Coupon State & Calculation
+const couponCodeInput = ref('')
+const appliedCoupon = ref(null)
+const couponMessage = ref('')
+const couponStatus = ref('') // 'success' | 'error'
+
+const couponDiscount = computed(() => {
+  if (!appliedCoupon.value) return 0
+  if (appliedCoupon.value.discountType === 'percentage') {
+    return Math.floor(cartTotal.value * (appliedCoupon.value.discountValue / 100))
+  }
+  return appliedCoupon.value.discountValue
+})
+
+const applyCoupon = async () => {
+  if (!couponCodeInput.value.trim()) return
+  try {
+    const res = await fetch('/api/coupons/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code: couponCodeInput.value.toUpperCase().trim(),
+        totalSpend: cartTotal.value
+      })
+    })
+    const data = await res.json()
+    if (res.ok) {
+      appliedCoupon.value = data
+      couponMessage.value = `Berhasil menggunakan kupon! Potongan ${data.discountType === 'percentage' ? data.discountValue + '%' : 'Rp' + formatPrice(data.discountValue)}`
+      couponStatus.value = 'success'
+    } else {
+      couponMessage.value = data.error || 'Gagal menerapkan kupon.'
+      couponStatus.value = 'error'
+    }
+  } catch (err) {
+    console.error('Failed to apply coupon:', err)
+    couponMessage.value = 'Gagal memproses kupon.'
+    couponStatus.value = 'error'
+  }
+}
+
+const removeCoupon = () => {
+  appliedCoupon.value = null
+  couponCodeInput.value = ''
+  couponMessage.value = ''
+  couponStatus.value = ''
+}
+
+// Accessories Recommendations
+const accessoryRecommendations = ref([])
+
+const fetchAccessoryRecommendations = async () => {
+  try {
+    const res = await fetch('/api/products')
+    if (res.ok) {
+      const all = await res.json()
+      accessoryRecommendations.value = all
+        .filter(p => p.category === 'accessories' && !cartItems.value.some(item => item.productId === p.id))
+        .slice(0, 3)
+    }
+  } catch (err) {
+    console.error('Failed to load accessory recommendations:', err)
+  }
+}
+
+const addAccessoryToCart = (product) => {
+  addToCart(product)
+  fetchAccessoryRecommendations()
+}
 
 const provinces = ref([])
 const cities = ref([])
@@ -243,9 +356,11 @@ const totalWeight = computed(() =>
   cartItems.value.reduce((sum, i) => sum + (i.weight_gram || 500) * i.qty, 0)
 )
 
-const grandTotal = computed(() =>
-  cartTotal.value + (selectedService.value?.cost || 0)
-)
+const grandTotal = computed(() => {
+  const delivery = selectedService.value?.cost || 0
+  const base = cartTotal.value + delivery - couponDiscount.value
+  return Math.max(0, base)
+})
 
 const isValidPhone = (phone) => /^(\+62|62|0)8[1-9][0-9]{6,10}$/.test(phone.replace(/\s/g, ''))
 const isValidPostal = (postal) => /^\d{5}$/.test(postal)
@@ -294,6 +409,8 @@ onMounted(async () => {
   } catch (e) {
     console.warn('Gagal load provinsi:', e)
   }
+  
+  fetchAccessoryRecommendations()
 })
 
 const onProvinceChange = async () => {
@@ -364,6 +481,22 @@ const handlePay = async () => {
   try {
     const token = await getToken()
 
+    const transactionItems = cartItems.value.map(i => ({
+      id: i.id,
+      name: i.name,
+      qty: i.qty,
+      price: i.price
+    }))
+    
+    if (appliedCoupon.value) {
+      transactionItems.push({
+        id: `COUPON-${appliedCoupon.value.code}`,
+        name: `Kupon ${appliedCoupon.value.code}`,
+        qty: 1,
+        price: -couponDiscount.value
+      })
+    }
+
     const res = await fetch('/api/payment/create-transaction', {
       method: 'POST',
       headers: {
@@ -377,12 +510,13 @@ const handlePay = async () => {
         shippingAddress: `${form.value.address}, ${selectedCityName.value} ${form.value.postal}`.trim(),
         notes: form.value.notes,
         totalAmount: grandTotal.value,
-        items: cartItems.value.map(i => ({ id: i.id, name: i.name, qty: i.qty, price: i.price })),
+        items: transactionItems,
         shippingCost: selectedService.value.cost,
         shippingCourier: selectedCourier.value,
         shippingService: selectedService.value.service,
         shippingEtd: selectedService.value.etd,
         destinationCity: selectedCityName.value,
+        couponCode: appliedCoupon.value ? appliedCoupon.value.code : null
       })
     })
 
@@ -753,16 +887,16 @@ const handlePay = async () => {
   color: var(--primary);
 }
 
-/* Methods Card */
-.methods-card {
-  padding: 1.5rem;
+/* Methods Section inside Summary Card */
+.methods-section {
+  margin-top: 1rem;
 }
 .methods-label {
   font-size: 0.7rem;
   color: var(--on-surface-variant);
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
 }
 .methods-grid {
   display: flex;
@@ -799,4 +933,110 @@ const handlePay = async () => {
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Coupon Section Styles */
+.coupon-section {
+  background: rgba(255, 255, 255, 0.01);
+  padding: 1.25rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--glass-border);
+}
+.coupon-input-wrap {
+  display: flex;
+  align-items: center;
+}
+.coupon-message {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.coupon-message.success {
+  color: var(--primary);
+}
+.coupon-message.error {
+  color: var(--error);
+}
+.uppercase {
+  text-transform: uppercase;
+}
+.btn-clear-coupon {
+  background: none;
+  border: 1px solid rgba(255, 107, 107, 0.3);
+  color: #ff6b6b;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: var(--transition-smooth);
+}
+.btn-clear-coupon:hover {
+  background: rgba(255, 107, 107, 0.1);
+}
+
+/* Recommendations Styles */
+.recommendations-box {
+  background: rgba(255, 255, 255, 0.01);
+  margin-top: 1.5rem;
+}
+.rec-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.rec-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.02);
+}
+.rec-img {
+  width: 36px;
+  height: 36px;
+  border-radius: 0.25rem;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--surface-container-lowest);
+}
+.rec-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rec-info {
+  display: flex;
+  flex-direction: column;
+}
+.rec-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--on-surface);
+}
+.rec-price {
+  font-size: 0.75rem;
+  color: var(--primary);
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+}
+.btn-add-rec {
+  background: rgba(0, 229, 255, 0.15);
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  border-radius: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+.btn-add-rec:hover {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.ml-2 {
+  margin-left: 0.5rem;
+}
 </style>

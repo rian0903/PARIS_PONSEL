@@ -229,13 +229,41 @@ app.post('/api/auth/google-login', async (req, res) => {
       return res.status(400).json({ error: 'Google credential is required.' });
     }
 
-    // Verifikasi token via endpoint tokeninfo Google
-    const googleRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${credential}`);
-    if (!googleRes.ok) {
+    // Verifikasi token via endpoint tokeninfo Google (menggunakan https native untuk menghindari bug undici fetch di docker/WSL)
+    const googleVerifyRes = await new Promise((resolve) => {
+      const https = require('https');
+      const { URL } = require('url');
+      const parsedUrl = new URL(`https://oauth2.googleapis.com/tokeninfo?id_token=${credential}`);
+      const options = {
+        hostname: parsedUrl.hostname,
+        port: parsedUrl.port || 443,
+        path: parsedUrl.pathname + parsedUrl.search,
+        method: 'GET',
+        family: 4 // Force IPv4 to completely bypass Docker IPv6 timeouts
+      };
+      https.get(options, (googleRes) => {
+        let data = '';
+        googleRes.on('data', (chunk) => { data += chunk; });
+        googleRes.on('end', () => {
+          resolve({
+            ok: googleRes.statusCode >= 200 && googleRes.statusCode < 300,
+            status: googleRes.statusCode,
+            data: data
+          });
+        });
+      }).on('error', (err) => {
+        resolve({ ok: false, error: err });
+      });
+    });
+
+    if (!googleVerifyRes.ok) {
+      if (googleVerifyRes.error) {
+        throw googleVerifyRes.error;
+      }
       return res.status(400).json({ error: 'Token Google tidak valid.' });
     }
 
-    const payload = await googleRes.json();
+    const payload = JSON.parse(googleVerifyRes.data);
     const { email, name } = payload;
     if (!email) {
       return res.status(400).json({ error: 'Email tidak ditemukan dari akun Google.' });
@@ -382,7 +410,12 @@ app.get('/api/ping', async (req, res) => {
 // ======= PRODUCTS API =======
 app.get('/api/products', async (req, res) => {
   try {
-    const products = await prisma.product.findMany({});
+    const products = await prisma.product.findMany({
+      include: {
+        variants: true,
+        flashSales: true
+      }
+    });
     res.json(products);
   } catch (error) {
     res.status(500).json({ error: 'Failed to load products' });
@@ -391,7 +424,13 @@ app.get('/api/products', async (req, res) => {
 
 app.get('/api/products/:id', async (req, res) => {
   try {
-    const product = await prisma.product.findUnique({ where: { id: req.params.id } });
+    const product = await prisma.product.findUnique({
+      where: { id: req.params.id },
+      include: {
+        variants: true,
+        flashSales: true
+      }
+    });
     if (product) {
       res.json(product);
     } else {
@@ -404,7 +443,7 @@ app.get('/api/products/:id', async (req, res) => {
 
 app.post('/api/products', requireAdmin, upload.single('image'), async (req, res) => {
   try {
-    const { name, price, description, category, brand } = req.body;
+    const { name, price, description, category, brand, stock, lowStockLimit, curationTag } = req.body;
     if (!name || price === undefined) {
       return res.status(400).json({ error: 'Nama dan harga wajib diisi.' });
     }
@@ -419,11 +458,15 @@ app.post('/api/products', requireAdmin, upload.single('image'), async (req, res)
         description,
         category,
         brand,
-        imageUrl
+        imageUrl,
+        stock: stock !== undefined ? Number(stock) : 10,
+        lowStockLimit: lowStockLimit !== undefined ? Number(lowStockLimit) : 3,
+        curationTag: curationTag || null
       }
     });
     res.status(201).json({ message: 'Product created successfully', product });
   } catch (error) {
+    console.error('Create product error:', error);
     res.status(500).json({ error: 'Failed to create product' });
   }
 });
@@ -435,7 +478,7 @@ app.put('/api/products/:id', requireAdmin, upload.single('image'), async (req, r
       return res.status(404).json({ error: 'Produk tidak ditemukan.' });
     }
 
-    const { name, price, description, category, brand } = req.body;
+    const { name, price, description, category, brand, stock, lowStockLimit, curationTag } = req.body;
     if (price !== undefined && isNaN(Number(price))) {
       return res.status(400).json({ error: 'Harga harus berupa angka.' });
     }
@@ -445,7 +488,10 @@ app.put('/api/products/:id', requireAdmin, upload.single('image'), async (req, r
       price: price ? Number(price) : undefined,
       description,
       category,
-      brand
+      brand,
+      stock: stock !== undefined ? Number(stock) : undefined,
+      lowStockLimit: lowStockLimit !== undefined ? Number(lowStockLimit) : undefined,
+      curationTag: curationTag !== undefined ? curationTag : undefined
     };
 
     if (req.file) {
@@ -566,6 +612,47 @@ app.post('/api/orders', requireAuth, async (req, res) => {
         destinationCity: orderData.destination_city || null
       }
     });
+
+    // Mark active cart activity as converted
+    if (orderData.customer_email) {
+      await prisma.cartActivity.updateMany({
+        where: { userEmail: orderData.customer_email, isConverted: false },
+        data: { isConverted: true }
+      });
+    }
+
+    // Decrease stock levels of products/variants purchased
+    try {
+      const items = orderData.items;
+      if (Array.isArray(items)) {
+        for (const item of items) {
+          const qty = item.quantity ? Number(item.quantity) : 1;
+          if (item.variantId) {
+            const variant = await prisma.productVariant.findUnique({ where: { id: item.variantId } });
+            if (variant) {
+              await prisma.productVariant.update({
+                where: { id: item.variantId },
+                data: { stock: Math.max(0, variant.stock - qty) }
+              });
+            }
+          } else {
+            const prodId = item.id || item.productId;
+            if (prodId) {
+              const product = await prisma.product.findUnique({ where: { id: prodId } });
+              if (product) {
+                await prisma.product.update({
+                  where: { id: prodId },
+                  data: { stock: Math.max(0, product.stock - qty) }
+                });
+              }
+            }
+          }
+        }
+      }
+    } catch (stockErr) {
+      console.error('Failed to update stock levels on order:', stockErr);
+    }
+
     res.status(201).json({ message: 'Order created successfully', orderId: order.id });
   } catch (error) {
     console.error(error);
@@ -797,7 +884,7 @@ app.get('/api/shipping/origin', async (req, res) => {
 // ======= PAYMENT API (MIDTRANS SNAP) =======
 app.post('/api/payment/create-transaction', async (req, res) => {
   try {
-    const { customerName, customerEmail, items, totalAmount, shippingCost, shippingService, shippingCourier, shippingEtd, destinationCity } = req.body;
+    const { customerName, customerEmail, items, totalAmount, shippingCost, shippingService, shippingCourier, shippingEtd, destinationCity, couponCode } = req.body;
 
     if (!customerEmail || !items || !totalAmount) {
       return res.status(400).json({ error: 'Data transaksi tidak lengkap.' });
@@ -852,6 +939,22 @@ app.post('/api/payment/create-transaction', async (req, res) => {
         destinationCity: destinationCity || null
       }
     });
+
+    if (couponCode) {
+      try {
+        const coupon = await prisma.coupon.findUnique({
+          where: { code: couponCode.toUpperCase().trim() }
+        });
+        if (coupon && coupon.isActive && coupon.usedCount < coupon.quota) {
+          await prisma.coupon.update({
+            where: { id: coupon.id },
+            data: { usedCount: { increment: 1 } }
+          });
+        }
+      } catch (err) {
+        console.error('Failed to update coupon usage count:', err);
+      }
+    }
 
     res.json({
       token: transaction.token,
@@ -925,6 +1028,463 @@ app.get('/api/payment/status/:orderId', async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ error: 'Gagal mengecek status pembayaran.' });
+  }
+});
+
+// ======= BANNERS API =======
+app.get('/api/banners', async (req, res) => {
+  try {
+    const banners = await prisma.banner.findMany({
+      where: { isActive: true },
+      orderBy: { order: 'asc' }
+    });
+    res.json(banners);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch banners' });
+  }
+});
+
+app.post('/api/banners', requireAdmin, async (req, res) => {
+  try {
+    const { title, imageUrl, linkUrl, order, isActive } = req.body;
+    if (!imageUrl) return res.status(400).json({ error: 'Image URL is required' });
+    const banner = await prisma.banner.create({
+      data: {
+        title,
+        imageUrl,
+        linkUrl,
+        order: order ? Number(order) : 0,
+        isActive: isActive !== undefined ? Boolean(isActive) : true
+      }
+    });
+    res.status(201).json(banner);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to create banner' });
+  }
+});
+
+app.delete('/api/banners/:id', requireAdmin, async (req, res) => {
+  try {
+    await prisma.banner.delete({ where: { id: req.params.id } });
+    res.json({ message: 'Banner deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete banner' });
+  }
+});
+
+// ======= THEMES API =======
+app.get('/api/theme', async (req, res) => {
+  try {
+    let theme = await prisma.themeSetting.findFirst({
+      where: { isActive: true }
+    });
+    if (!theme) {
+      theme = {
+        primaryColor: '#00E5FF',
+        secondaryColor: '#00838F',
+        seasonTheme: 'default'
+      };
+    }
+    res.json(theme);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch theme' });
+  }
+});
+
+app.post('/api/theme', requireAdmin, async (req, res) => {
+  try {
+    const { primaryColor, secondaryColor, seasonTheme } = req.body;
+    // Deactivate existing active themes
+    await prisma.themeSetting.updateMany({
+      data: { isActive: false }
+    });
+    const theme = await prisma.themeSetting.create({
+      data: {
+        primaryColor: primaryColor || '#00E5FF',
+        secondaryColor: secondaryColor || '#00838F',
+        seasonTheme: seasonTheme || 'default',
+        isActive: true
+      }
+    });
+    res.json(theme);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to save theme' });
+  }
+});
+
+// ======= FLASH SALES API =======
+app.get('/api/flash-sales', async (req, res) => {
+  try {
+    const now = new Date();
+    const flashSales = await prisma.flashSale.findMany({
+      where: {
+        isActive: true,
+        startTime: { lte: now },
+        endTime: { gte: now }
+      },
+      include: {
+        product: true
+      }
+    });
+    res.json(flashSales);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch flash sales' });
+  }
+});
+
+app.post('/api/flash-sales', requireAdmin, async (req, res) => {
+  try {
+    const { productId, flashPrice, startTime, endTime } = req.body;
+    if (!productId || flashPrice === undefined || !startTime || !endTime) {
+      return res.status(400).json({ error: 'Missing required parameters' });
+    }
+    const flashSale = await prisma.flashSale.create({
+      data: {
+        productId,
+        flashPrice: Number(flashPrice),
+        startTime: new Date(startTime),
+        endTime: new Date(endTime),
+        isActive: true
+      }
+    });
+    res.status(201).json(flashSale);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to create flash sale' });
+  }
+});
+
+app.delete('/api/flash-sales/:id', requireAdmin, async (req, res) => {
+  try {
+    await prisma.flashSale.delete({ where: { id: req.params.id } });
+    res.json({ message: 'Flash sale deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete flash sale' });
+  }
+});
+
+// ======= BUNDLES API =======
+app.get('/api/bundles', async (req, res) => {
+  try {
+    const bundles = await prisma.bundle.findMany({
+      where: { isActive: true }
+    });
+    res.json(bundles);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch bundles' });
+  }
+});
+
+app.post('/api/bundles', requireAdmin, async (req, res) => {
+  try {
+    const { name, description, productIds, packagePrice } = req.body;
+    if (!name || !productIds || packagePrice === undefined) {
+      return res.status(400).json({ error: 'Missing required parameters' });
+    }
+    const bundle = await prisma.bundle.create({
+      data: {
+        name,
+        description,
+        productIds: typeof productIds === 'string' ? productIds : JSON.stringify(productIds),
+        packagePrice: Number(packagePrice),
+        isActive: true
+      }
+    });
+    res.status(201).json(bundle);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to create bundle' });
+  }
+});
+
+app.delete('/api/bundles/:id', requireAdmin, async (req, res) => {
+  try {
+    await prisma.bundle.delete({ where: { id: req.params.id } });
+    res.json({ message: 'Bundle deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete bundle' });
+  }
+});
+
+// ======= COUPONS API =======
+app.get('/api/coupons', requireAdmin, async (req, res) => {
+  try {
+    const coupons = await prisma.coupon.findMany({});
+    res.json(coupons);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch coupons' });
+  }
+});
+
+app.post('/api/coupons', requireAdmin, async (req, res) => {
+  try {
+    const { code, discountType, discountValue, minSpend, quota, expiryDate } = req.body;
+    if (!code || !discountType || discountValue === undefined || !expiryDate) {
+      return res.status(400).json({ error: 'Missing required parameters' });
+    }
+    const coupon = await prisma.coupon.create({
+      data: {
+        code: code.toUpperCase().trim(),
+        discountType,
+        discountValue: Number(discountValue),
+        minSpend: minSpend ? Number(minSpend) : 0,
+        quota: quota ? Number(quota) : 100,
+        expiryDate: new Date(expiryDate),
+        isActive: true
+      }
+    });
+    res.status(201).json(coupon);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to create coupon' });
+  }
+});
+
+app.post('/api/coupons/apply', async (req, res) => {
+  try {
+    const { code, totalSpend } = req.body;
+    if (!code) return res.status(400).json({ error: 'Coupon code is required' });
+    const coupon = await prisma.coupon.findUnique({
+      where: { code: code.toUpperCase().trim() }
+    });
+    if (!coupon || !coupon.isActive) {
+      return res.status(400).json({ error: 'Kupon tidak valid atau tidak aktif.' });
+    }
+    if (new Date() > new Date(coupon.expiryDate)) {
+      return res.status(400).json({ error: 'Kupon telah kadaluarsa.' });
+    }
+    if (coupon.usedCount >= coupon.quota) {
+      return res.status(400).json({ error: 'Kuota kupon telah habis.' });
+    }
+    if (totalSpend && Number(totalSpend) < coupon.minSpend) {
+      return res.status(400).json({ error: `Minimal belanja untuk menggunakan kupon ini adalah Rp${coupon.minSpend}.` });
+    }
+    res.json({
+      code: coupon.code,
+      discountType: coupon.discountType,
+      discountValue: coupon.discountValue
+    });
+  } catch (error) {
+    res.status(500).json({ error: 'Gagal memproses kupon.' });
+  }
+});
+
+app.delete('/api/coupons/:id', requireAdmin, async (req, res) => {
+  try {
+    await prisma.coupon.delete({ where: { id: req.params.id } });
+    res.json({ message: 'Coupon deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete coupon' });
+  }
+});
+
+// ======= REVIEWS API =======
+app.get('/api/reviews', async (req, res) => {
+  try {
+    const reviews = await prisma.review.findMany({
+      where: { isApproved: true },
+      take: 6,
+      orderBy: { createdAt: 'desc' },
+      include: { product: true }
+    });
+    res.json(reviews);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch reviews' });
+  }
+});
+
+app.get('/api/products/:id/reviews', async (req, res) => {
+  try {
+    const reviews = await prisma.review.findMany({
+      where: { productId: req.params.id, isApproved: true },
+      orderBy: { createdAt: 'desc' }
+    });
+    res.json(reviews);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch reviews' });
+  }
+});
+
+app.post('/api/products/:id/reviews', async (req, res) => {
+  try {
+    const { rating, comment, customerName, customerEmail, imageUrl } = req.body;
+    if (!rating || !comment || !customerName || !customerEmail) {
+      return res.status(400).json({ error: 'Missing required parameters' });
+    }
+    const review = await prisma.review.create({
+      data: {
+        productId: req.params.id,
+        rating: Number(rating),
+        comment,
+        customerName,
+        customerEmail,
+        imageUrl: imageUrl || null,
+        isApproved: false // Requires admin moderation
+      }
+    });
+    res.status(201).json({ message: 'Ulasan Anda berhasil dikirim dan menunggu moderasi admin.', review });
+  } catch (error) {
+    res.status(500).json({ error: 'Gagal mengirimkan ulasan' });
+  }
+});
+
+app.get('/api/reviews/pending', requireAdmin, async (req, res) => {
+  try {
+    const reviews = await prisma.review.findMany({
+      where: { isApproved: false },
+      include: { product: true }
+    });
+    res.json(reviews);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch pending reviews' });
+  }
+});
+
+app.put('/api/reviews/:id/approve', requireAdmin, async (req, res) => {
+  try {
+    const review = await prisma.review.update({
+      where: { id: req.params.id },
+      data: { isApproved: true }
+    });
+    res.json({ message: 'Review approved successfully', review });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to approve review' });
+  }
+});
+
+app.delete('/api/reviews/:id', requireAdmin, async (req, res) => {
+  try {
+    await prisma.review.delete({ where: { id: req.params.id } });
+    res.json({ message: 'Review deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete review' });
+  }
+});
+
+// ======= VARIANTS API =======
+app.post('/api/products/:id/variants', requireAdmin, async (req, res) => {
+  try {
+    const { name, stock, price, imageUrl } = req.body;
+    if (!name || stock === undefined) {
+      return res.status(400).json({ error: 'Variant name and stock are required' });
+    }
+    const variant = await prisma.productVariant.create({
+      data: {
+        productId: req.params.id,
+        name,
+        stock: Number(stock),
+        price: price ? Number(price) : null,
+        imageUrl: imageUrl || null
+      }
+    });
+    res.status(201).json(variant);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to create variant' });
+  }
+});
+
+app.delete('/api/products/variants/:variantId', requireAdmin, async (req, res) => {
+  try {
+    await prisma.productVariant.delete({ where: { id: req.params.variantId } });
+    res.json({ message: 'Variant deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete variant' });
+  }
+});
+
+// ======= ANALYTICS & ABANDONED CART API =======
+app.post('/api/analytics/cart', async (req, res) => {
+  try {
+    const { userEmail, items, isConverted } = req.body;
+    if (!items) return res.status(400).json({ error: 'Items are required' });
+
+    const itemsStr = typeof items === 'string' ? items : JSON.stringify(items);
+    
+    let activity;
+    if (userEmail) {
+      const existing = await prisma.cartActivity.findFirst({
+        where: { userEmail, isConverted: false }
+      });
+      if (existing) {
+        activity = await prisma.cartActivity.update({
+          where: { id: existing.id },
+          data: {
+            items: itemsStr,
+            isConverted: isConverted !== undefined ? Boolean(isConverted) : false
+          }
+        });
+      }
+    }
+
+    if (!activity) {
+      activity = await prisma.cartActivity.create({
+        data: {
+          userEmail: userEmail || null,
+          items: itemsStr,
+          isConverted: isConverted !== undefined ? Boolean(isConverted) : false
+        }
+      });
+    }
+
+    res.json(activity);
+  } catch (error) {
+    console.error('Cart Activity log error:', error);
+    res.status(500).json({ error: 'Failed to log cart activity' });
+  }
+});
+
+app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
+  try {
+    // 1. Abandoned Carts (carts updated but not converted)
+    const abandonedCarts = await prisma.cartActivity.findMany({
+      where: { isConverted: false },
+      orderBy: { updatedAt: 'desc' }
+    });
+
+    // 2. Popular Products Calculation
+    const orders = await prisma.order.findMany({});
+    const productFrequency = {};
+    orders.forEach(order => {
+      try {
+        const items = JSON.parse(order.items);
+        items.forEach(item => {
+          const id = item.id || item.productId;
+          const name = item.name;
+          if (id) {
+            if (!productFrequency[id]) {
+              productFrequency[id] = { id, name, count: 0, revenue: 0 };
+            }
+            productFrequency[id].count += item.quantity || 1;
+            productFrequency[id].revenue += (item.price || 0) * (item.quantity || 1);
+          }
+        });
+      } catch (e) {
+        // Skip malformed order items JSON
+      }
+    });
+
+    const popularProducts = Object.values(productFrequency).sort((a, b) => b.count - a.count);
+
+    // 3. KPI Statistics
+    const [totalProducts, totalOrders, pendingSells] = await Promise.all([
+      prisma.product.count(),
+      prisma.order.count(),
+      prisma.sellRequest.count({ where: { status: 'Pending' } })
+    ]);
+
+    const totalCarts = await prisma.cartActivity.count();
+    const convertedCarts = await prisma.cartActivity.count({ where: { isConverted: true } });
+    const conversionRate = totalCarts > 0 ? ((convertedCarts / totalCarts) * 100).toFixed(1) : '0';
+
+    res.json({
+      totalProducts,
+      totalOrders,
+      pendingSells,
+      totalAbandonedCarts: abandonedCarts.length,
+      conversionRate,
+      abandonedCarts,
+      popularProducts
+    });
+  } catch (error) {
+    console.error('Analytics load error:', error);
+    res.status(500).json({ error: 'Failed to load analytics data' });
   }
 });
 

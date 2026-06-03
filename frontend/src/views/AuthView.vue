@@ -98,11 +98,25 @@ const handleGoogleCallback = async (response) => {
   errorMessage.value = '';
   successMessage.value = '';
   try {
-    await loginWithGoogle(response.credential);
+    const { user } = await loginWithGoogle(response.credential);
     successMessage.value = 'Berhasil masuk dengan Google! Mengalihkan...';
-    const redirectPath = route.query.redirect || '/';
     setTimeout(() => {
-      router.push(redirectPath);
+      if (user && user.role === 'admin') {
+        const sessionStr = localStorage.getItem('paris_ponsel_session');
+        let tokenParam = '';
+        if (sessionStr) {
+          try {
+            const session = JSON.parse(sessionStr);
+            if (session.access_token) {
+              tokenParam = '?token=' + encodeURIComponent(session.access_token);
+            }
+          } catch (e) {}
+        }
+        window.location.href = window.location.protocol + '//' + window.location.hostname + ':3000' + tokenParam;
+      } else {
+        const redirectPath = route.query.redirect || '/';
+        router.push(redirectPath);
+      }
     }, 1000);
   } catch (error) {
     errorMessage.value = error.message || 'Gagal masuk dengan Google.';
@@ -145,18 +159,46 @@ const handleAuth = async () => {
     
     try {
         if (isLogin.value) {
-            await login(email.value, password.value)
+            const { user } = await login(email.value, password.value)
             successMessage.value = 'Berhasil masuk! Mengalihkan...'
-            const redirectPath = route.query.redirect || '/'
             setTimeout(() => {
-              router.push(redirectPath)
+              if (user && user.role === 'admin') {
+                const sessionStr = localStorage.getItem('paris_ponsel_session');
+                let tokenParam = '';
+                if (sessionStr) {
+                  try {
+                    const session = JSON.parse(sessionStr);
+                    if (session.access_token) {
+                      tokenParam = '?token=' + encodeURIComponent(session.access_token);
+                    }
+                  } catch (e) {}
+                }
+                window.location.href = window.location.protocol + '//' + window.location.hostname + ':3000' + tokenParam
+              } else {
+                const redirectPath = route.query.redirect || '/'
+                router.push(redirectPath)
+              }
             }, 1000)
         } else {
-            await register(email.value, password.value, name.value)
+            const { user } = await register(email.value, password.value, name.value)
             successMessage.value = 'Pendaftaran berhasil! Selamat bergabung.'
-            const redirectPath = route.query.redirect || '/'
             setTimeout(() => {
-              router.push(redirectPath)
+              if (user && user.role === 'admin') {
+                const sessionStr = localStorage.getItem('paris_ponsel_session');
+                let tokenParam = '';
+                if (sessionStr) {
+                  try {
+                    const session = JSON.parse(sessionStr);
+                    if (session.access_token) {
+                      tokenParam = '?token=' + encodeURIComponent(session.access_token);
+                    }
+                  } catch (e) {}
+                }
+                window.location.href = window.location.protocol + '//' + window.location.hostname + ':3000' + tokenParam
+              } else {
+                const redirectPath = route.query.redirect || '/'
+                router.push(redirectPath)
+              }
             }, 1500)
         }
     } catch (error) {

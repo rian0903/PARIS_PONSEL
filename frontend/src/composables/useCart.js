@@ -10,12 +10,25 @@ watch(cartItems, (val) => {
 }, { deep: true })
 
 export function useCart() {
-    const addToCart = (product) => {
-        const existing = cartItems.value.find(i => i.id === product.id)
+    const addToCart = (product, selectedVariant = null, customPrice = null) => {
+        const cartId = selectedVariant ? `${product.id}-${selectedVariant.id}` : product.id
+        const existing = cartItems.value.find(i => i.id === cartId)
         if (existing) {
             existing.qty++
         } else {
-            cartItems.value.push({ ...product, qty: 1 })
+            const price = customPrice !== null ? customPrice : (selectedVariant && selectedVariant.price ? selectedVariant.price : product.price)
+            const name = selectedVariant ? `${product.name} (${selectedVariant.name})` : product.name
+            const imageUrl = (selectedVariant && selectedVariant.imageUrl) ? selectedVariant.imageUrl : product.imageUrl
+            cartItems.value.push({ 
+                ...product, 
+                id: cartId, 
+                productId: product.id,
+                variantId: selectedVariant ? selectedVariant.id : null,
+                name,
+                price: Number(price),
+                imageUrl,
+                qty: 1 
+            })
         }
     }
 
