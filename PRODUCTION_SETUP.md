@@ -14,9 +14,9 @@ Pengunjung (Internet)
        ▼ (HTTPS)
 [ Cloudflare Tunnel ] (parisponsel.shop)
        │
-       ▼ (Akses Tunnel Lokal ke port 5180)
-[ Nginx (Frontend Container) ] (Port 5180 -> 80)
-       ├── /api/*      ──► Proxy ke [ Express.js Backend (Port 3000) ]
+       ▼ (Akses Tunnel Lokal ke port 5185)
+[ Nginx (Frontend Container) ] (Port 5185 -> 80)
+       ├── /api/*      ──► Proxy ke [ Express.js Backend (Port 3085) ]
        ├── /admin/*    ──► Proxy ke [ Static Admin Portal (Backend) ]
        ├── /uploads/*  ──► Proxy ke [ Static Assets / Uploads (Backend) ]
        └── / (Lainnya) ──► Melayani aset statis Vue.js Frontend (Vue SPA)
@@ -60,8 +60,8 @@ Sesuaikan nilai-nilai berikut untuk tahap produksi:
 ```ini
 # ---- PORT SISTEM ----
 # Tetap biarkan default jika tidak berbenturan dengan aplikasi lain
-FRONTEND_PORT=5180
-BACKEND_PORT=3000
+FRONTEND_PORT=5185
+BACKEND_PORT=3085
 
 # ---- SETTING APLIKASI ----
 # WAJIB ubah ke domain asli Anda agar CORS & callback pembayaran bekerja
@@ -118,7 +118,7 @@ Konfigurasikan Cloudflare Tunnel Anda untuk mengarahkan domain `parisponsel.shop
 
 *   **Public Hostname**: `parisponsel.shop`
 *   **Service Type**: `HTTP`
-*   **URL**: `http://192.168.1.2:5180` *(Sesuaikan IP dengan IP lokal Home Server Anda)*
+*   **URL**: `http://192.168.1.2:5185` *(Sesuaikan IP dengan IP lokal Home Server Anda)*
 
 ---
 
