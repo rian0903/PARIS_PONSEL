@@ -1,5 +1,3 @@
-version: '3.9'
-
 services:
   # ============================================
   # Backend Service - Express.js + Prisma
@@ -19,6 +17,7 @@ services:
 
       # App
       FRONTEND_URL: "${FRONTEND_URL:-http://localhost:5185}"
+      FRONTEND_URLS: "${FRONTEND_URLS:-}"
       JWT_SECRET: "${JWT_SECRET:-paris-ponsel-super-secret-key-12345}"
 
       # Email (isi dengan credentials asli)

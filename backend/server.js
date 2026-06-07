@@ -72,15 +72,19 @@ const upload = multer({
   }
 });
 
-// CORS: hanya izinkan dari frontend URL yang dikonfigurasi
+// CORS: hanya izinkan dari frontend URL yang dikonfigurasi.
+// FRONTEND_URLS dapat diisi comma-separated untuk domain tambahan.
+const normalizeOrigin = (url) => url ? url.replace(/\/$/, '') : url;
 const allowedOrigins = [
   process.env.FRONTEND_URL || 'http://localhost:5173',
+  ...(process.env.FRONTEND_URLS || '').split(','),
+  'http://localhost:5185',
   'http://localhost:5174',
   'http://localhost:3000', // Admin panel
-];
+].map((origin) => normalizeOrigin(origin.trim())).filter(Boolean);
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.includes(normalizeOrigin(origin))) {
       callback(null, true);
     } else {
       callback(new Error(`CORS: Origin ${origin} tidak diizinkan`));
