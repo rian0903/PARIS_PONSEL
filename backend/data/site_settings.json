@@ -1,0 +1,87 @@
+{
+  "defaultTheme": "bright",
+  "showThemeSwitcher": true,
+  "primaryColor": "#00E5FF",
+  "secondaryColor": "#00838F",
+  "seasonTheme": "harbolnas",
+  "brandHighlight": [
+    {
+      "id": "apple",
+      "name": "Apple",
+      "logo": "apple",
+      "active": true
+    },
+    {
+      "id": "samsung",
+      "name": "Samsung",
+      "logo": "smartphone",
+      "active": true
+    },
+    {
+      "id": "xiaomi",
+      "name": "Xiaomi",
+      "logo": "smartphone",
+      "active": true
+    },
+    {
+      "id": "oppo",
+      "name": "Oppo",
+      "logo": "smartphone",
+      "active": true
+    },
+    {
+      "id": "vivo",
+      "name": "Vivo",
+      "logo": "smartphone",
+      "active": true
+    }
+  ],
+  "categoryNavigation": [
+    "phones",
+    "tablet",
+    "laptop",
+    "accessories"
+  ],
+  "footer": {
+    "aboutText": "",
+    "facebook": "",
+    "instagram": "",
+    "twitter": "",
+    "whatsapp": "",
+    "playstoreLink": "",
+    "appstoreLink": ""
+  },
+  "promoPopup": {
+    "show": true,
+    "badgeText": "💥 PENAWARAN EKSKLUSIF",
+    "title": "Spesial Untukmu Hari Ini!",
+    "desc": "Dapatkan gratis ongkos kirim ke seluruh Indonesia dengan kode kupon:",
+    "couponCode": "ONGKIRGRATIS"
+  },
+  "whyUs": [
+    {
+      "id": 1,
+      "title": "100% Original",
+      "desc": "Semua produk bergaransi resmi & tersertifikasi original dari brand.",
+      "icon": "verified"
+    },
+    {
+      "id": 2,
+      "title": "Pengiriman Cepat",
+      "desc": "Pengiriman ke seluruh Indonesia dengan estimasi 1–5 hari kerja.",
+      "icon": "local_shipping"
+    },
+    {
+      "id": 3,
+      "title": "Layanan 24/7",
+      "desc": "Tim customer service siap membantu kapan saja via WhatsApp & chat.",
+      "icon": "support_agent"
+    },
+    {
+      "id": 4,
+      "title": "Transaksi Aman",
+      "desc": "Pembayaran dilindungi teknologi enkripsi terbaru untuk keamanan Anda.",
+      "icon": "lock"
+    }
+  ]
+}

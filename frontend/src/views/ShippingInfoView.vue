@@ -167,7 +167,7 @@
   position: absolute;
   top: 0; left: -15%;
   width: 40%; height: 40%;
-  background: radial-gradient(circle, rgba(0,229,255,0.07) 0%, transparent 70%);
+  background: radial-gradient(circle, var(--primary-light) 0%, transparent 70%);
   filter: blur(80px);
   pointer-events: none;
 }
@@ -175,7 +175,7 @@
   position: absolute;
   bottom: 10%; right: -10%;
   width: 35%; height: 35%;
-  background: radial-gradient(circle, rgba(119,1,208,0.09) 0%, transparent 70%);
+  background: radial-gradient(circle, var(--secondary-light) 0%, transparent 70%);
   filter: blur(80px);
   pointer-events: none;
 }
@@ -298,7 +298,7 @@
 }
 .legal-divider {
   height: 1px;
-  background: rgba(255,255,255,0.05);
+  background: var(--outline-variant);
   margin: 2rem 0;
 }
 .legal-link {
@@ -318,8 +318,8 @@
   .courier-grid { grid-template-columns: repeat(4, 1fr); }
 }
 .courier-card {
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.06);
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
   border-radius: 0.75rem;
   padding: 1.25rem 1rem;
   display: flex;
@@ -347,7 +347,7 @@
 .shipping-table {
   border-radius: 0.75rem;
   overflow: hidden;
-  border: 1px solid rgba(255,255,255,0.06);
+  border: 1px solid var(--outline-variant);
   margin-top: 1rem;
 }
 .table-row {
@@ -356,12 +356,12 @@
   padding: 0.9rem 1.25rem;
   font-size: 0.85rem;
   color: var(--on-surface-variant);
-  border-bottom: 1px solid rgba(255,255,255,0.04);
+  border-bottom: 1px solid var(--outline-variant);
   gap: 0.5rem;
 }
 .table-row:last-child { border-bottom: none; }
 .table-header {
-  background: rgba(0,229,255,0.06);
+  background: var(--primary-light);
   color: var(--primary);
   font-size: 0.72rem;
   font-weight: 700;

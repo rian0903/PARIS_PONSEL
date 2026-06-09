@@ -140,21 +140,19 @@ onMounted(async () => {
   font-size: 2.5rem; 
 }
 .success-icon { 
-  background: rgba(0, 229, 255, 0.15); 
-  color: var(--primary); 
-  border: 1px solid rgba(0, 229, 255, 0.3); 
-  box-shadow: var(--shadow-neon);
+  background: rgba(34, 197, 94, 0.12); 
+  color: var(--success); 
+  border: 1px solid rgba(34, 197, 94, 0.25); 
 }
 .pending-icon { 
-  background: rgba(220, 184, 255, 0.15); 
-  color: var(--secondary); 
-  border: 1px solid rgba(220, 184, 255, 0.3); 
-  box-shadow: var(--shadow-neon-purple);
+  background: rgba(245, 158, 11, 0.12); 
+  color: var(--warning); 
+  border: 1px solid rgba(245, 158, 11, 0.25); 
 }
 .error-icon { 
-  background: rgba(255, 180, 171, 0.15); 
+  background: rgba(244, 67, 54, 0.12); 
   color: var(--error); 
-  border: 1px solid rgba(255, 180, 171, 0.3); 
+  border: 1px solid rgba(244, 67, 54, 0.25); 
 }
 
 .status-title {
@@ -211,7 +209,7 @@ onMounted(async () => {
 .status-spinner {
   width: 48px; 
   height: 48px;
-  border: 3px solid rgba(0, 229, 255, 0.1);
+  border: 3px solid var(--primary-light);
   border-top-color: var(--primary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;

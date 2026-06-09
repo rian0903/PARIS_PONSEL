@@ -214,7 +214,7 @@ onMounted(() => {
   transform: translate(-50%, -50%);
   width: 500px;
   height: 500px;
-  background: radial-gradient(circle, rgba(0, 229, 255, 0.08) 0%, transparent 60%);
+  background: radial-gradient(circle, var(--primary-light) 0%, transparent 60%);
   filter: blur(60px);
   pointer-events: none;
 }
@@ -222,7 +222,7 @@ onMounted(() => {
 .profile-card {
   width: 100%;
   max-width: 460px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--card-shadow);
   border: 1px solid var(--glass-border);
   padding: 3rem 2.5rem;
 }
@@ -269,9 +269,9 @@ onMounted(() => {
   gap: 0.5rem;
   margin-top: 1.5rem;
   padding: 0.75rem 1rem;
-  background: rgba(255, 180, 171, 0.1);
+  background: var(--secondary-light);
   color: var(--error);
-  border: 1px solid rgba(255, 180, 171, 0.2);
+  border: 1px solid var(--secondary);
   border-radius: 0.5rem;
   font-size: 0.8rem;
 }
@@ -285,9 +285,9 @@ onMounted(() => {
   gap: 0.5rem;
   margin-top: 1.5rem;
   padding: 0.75rem 1rem;
-  background: rgba(0, 229, 255, 0.08);
+  background: var(--primary-light);
   color: var(--primary);
-  border: 1px solid rgba(0, 229, 255, 0.2);
+  border: 1px solid var(--primary);
   border-radius: 0.5rem;
   font-size: 0.8rem;
 }

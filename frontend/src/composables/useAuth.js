@@ -7,6 +7,19 @@ const user = ref(null)
 const token = ref(null)
 const isAuthReady = ref(false)
 
+// Check if URL indicates a logout requested from another origin/port
+console.log('useAuth.js initialization start. Current URL:', window.location.href)
+const urlParams = new URLSearchParams(window.location.search)
+console.log('logout parameter:', urlParams.get('logout'))
+if (urlParams.get('logout') === 'true') {
+  console.log('Found logout=true in URL. Removing session from localStorage.')
+  localStorage.removeItem('paris_ponsel_session')
+  try {
+    const cleanUrl = window.location.protocol + '//' + window.location.host + window.location.pathname
+    window.history.replaceState({}, document.title, cleanUrl)
+  } catch (e) {}
+}
+
 // Load session from localStorage on startup
 const storedSession = localStorage.getItem('paris_ponsel_session')
 if (storedSession) {

@@ -1,10 +1,14 @@
 <template>
   <div class="auth-container">
-    <div class="hero-glow"></div>
-    <div class="auth-card glass-card animate-fade-in">
+    <div class="auth-bg-decor"></div>
+    <div class="auth-card card animate-fade-in">
+      <div class="auth-brand">
+        <span class="material-symbols-outlined" style="font-size:2rem;color:var(--primary)">phone_android</span>
+        <span style="font-family:'Space Grotesk',sans-serif;font-weight:800;font-size:1.1rem;color:var(--on-surface)">PARIS<span style="color:var(--primary)">PONSEL</span></span>
+      </div>
       <div class="auth-header">
-        <h2 class="font-headline text-gradient">{{ isLogin ? 'Sign In' : 'Sign Up' }}</h2>
-        <p class="auth-subtitle">{{ isLogin ? 'Masuk ke portal Paris Ponsel Anda.' : 'Daftar untuk menikmati ekosistem Paris Ponsel.' }}</p>
+        <h2 class="auth-title">{{ isLogin ? 'Masuk ke Akun' : 'Buat Akun Baru' }}</h2>
+        <p class="auth-subtitle">{{ isLogin ? 'Selamat datang kembali di Paris Ponsel!' : 'Daftar & nikmati pengalaman belanja terbaik.' }}</p>
       </div>
 
       <form @submit.prevent="handleAuth" class="auth-form">
@@ -204,40 +208,54 @@ const handleAuth = async () => {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: calc(100vh - 120px);
-  padding: 6rem 2rem 4rem;
+  min-height: calc(100vh - 140px);
+  padding: 3rem 1.5rem 5rem;
   position: relative;
 }
 
-.hero-glow {
+.auth-bg-decor {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 500px;
-  height: 500px;
-  background: radial-gradient(circle, rgba(0, 229, 255, 0.08) 0%, transparent 60%);
-  filter: blur(60px);
+  top: 0; left: 0; right: 0;
+  height: 300px;
+  background: linear-gradient(135deg, var(--primary-light) 0%, transparent 100%);
   pointer-events: none;
+  opacity: 0.6;
+}
+
+[data-theme="dark"] .auth-bg-decor {
+  background: radial-gradient(circle at 50% 0%, rgba(0, 229, 255, 0.08) 0%, transparent 60%);
 }
 
 .auth-card {
   width: 100%;
   max-width: 440px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-  border: 1px solid var(--glass-border);
-  padding: 3rem 2.5rem;
+  border: 1px solid var(--outline-variant);
+  padding: 2.5rem 2rem;
+  border-radius: 24px;
+  position: relative;
+  z-index: 1;
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-bottom: 1.75rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--outline-variant);
 }
 
 .auth-header {
   text-align: center;
-  margin-bottom: 2.5rem;
+  margin-bottom: 2rem;
 }
 
-.auth-header h2 {
-  font-size: 2rem;
+.auth-title {
+  font-size: 1.5rem;
   font-weight: 700;
-  margin-bottom: 0.5rem;
+  color: var(--on-surface);
+  margin-bottom: 0.4rem;
 }
 
 .auth-subtitle {
@@ -249,20 +267,21 @@ const handleAuth = async () => {
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1rem;
 }
 
 .auth-submit {
   width: 100%;
-  padding: 1rem;
-  font-size: 0.875rem;
-  margin-top: 1rem;
+  height: 50px;
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
   justify-content: center;
+  border-radius: 14px;
 }
 
 .auth-footer {
   text-align: center;
-  margin-top: 2rem;
+  margin-top: 1.75rem;
   font-size: 0.85rem;
   color: var(--on-surface-variant);
 }
@@ -270,6 +289,7 @@ const handleAuth = async () => {
 .auth-toggle-link {
   color: var(--primary);
   font-weight: 700;
+  cursor: pointer;
 }
 .auth-toggle-link:hover {
   text-decoration: underline;
@@ -279,33 +299,34 @@ const handleAuth = async () => {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-top: 1.5rem;
+  margin-top: 1.25rem;
   padding: 0.75rem 1rem;
-  background: rgba(255, 180, 171, 0.1);
+  background: var(--secondary-light);
   color: var(--error);
-  border: 1px solid rgba(255, 180, 171, 0.2);
-  border-radius: 0.5rem;
+  border: 1px solid var(--secondary);
+  border-radius: 10px;
   font-size: 0.8rem;
 }
-.error-icon {
-  font-size: 1.2rem;
-}
+.error-icon { font-size: 1.2rem; }
 
 .success-msg {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-top: 1.5rem;
+  margin-top: 1.25rem;
   padding: 0.75rem 1rem;
-  background: rgba(0, 229, 255, 0.08);
-  color: var(--primary);
-  border: 1px solid rgba(0, 229, 255, 0.2);
-  border-radius: 0.5rem;
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
   font-size: 0.8rem;
 }
-.success-icon {
-  font-size: 1.2rem;
+[data-theme="dark"] .success-msg {
+  background: rgba(34, 197, 94, 0.1);
+  color: #6ee7b7;
+  border-color: rgba(34, 197, 94, 0.2);
 }
+.success-icon { font-size: 1.2rem; }
 
 .spin-icon {
   animation: spin 1.2s linear infinite;
@@ -342,7 +363,7 @@ const handleAuth = async () => {
 .divider::after {
   content: '';
   flex: 1;
-  border-bottom: 1px solid var(--glass-border);
+  border-bottom: 1px solid var(--outline-variant);
 }
 .divider:not(:empty)::before {
   margin-right: .5em;

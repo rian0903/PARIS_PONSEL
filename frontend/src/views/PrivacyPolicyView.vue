@@ -108,7 +108,7 @@
   position: absolute;
   top: 0; left: -15%;
   width: 40%; height: 40%;
-  background: radial-gradient(circle, rgba(0,229,255,0.07) 0%, transparent 70%);
+  background: radial-gradient(circle, var(--primary-light) 0%, transparent 70%);
   filter: blur(80px);
   pointer-events: none;
 }
@@ -116,7 +116,7 @@
   position: absolute;
   bottom: 10%; right: -10%;
   width: 35%; height: 35%;
-  background: radial-gradient(circle, rgba(119,1,208,0.09) 0%, transparent 70%);
+  background: radial-gradient(circle, var(--secondary-light) 0%, transparent 70%);
   filter: blur(80px);
   pointer-events: none;
 }
@@ -204,7 +204,7 @@
 }
 .legal-divider {
   height: 1px;
-  background: rgba(255,255,255,0.05);
+  background: var(--outline-variant);
   margin: 2rem 0;
 }
 .legal-link {

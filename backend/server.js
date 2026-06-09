@@ -60,10 +60,10 @@ const storage = multer.diskStorage({
   }
 });
 
-// Validasi tipe file (hanya gambar) dan ukuran max 5MB
+// Validasi tipe file (hanya gambar) dan ukuran max 10MB
 const upload = multer({
   storage: storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max
   fileFilter: (req, file, cb) => {
     if (!file.mimetype.startsWith('image/')) {
       return cb(new Error('Hanya file gambar yang diizinkan (JPG, PNG, WEBP, dll)'));
@@ -447,14 +447,14 @@ app.get('/api/products/:id', async (req, res) => {
 
 app.post('/api/products', requireAdmin, upload.single('image'), async (req, res) => {
   try {
-    const { name, price, description, category, brand, stock, lowStockLimit, curationTag } = req.body;
+    const { name, price, description, category, brand, stock, lowStockLimit, curationTag, imageUrl: bodyImageUrl } = req.body;
     if (!name || price === undefined) {
       return res.status(400).json({ error: 'Nama dan harga wajib diisi.' });
     }
     if (isNaN(Number(price))) {
       return res.status(400).json({ error: 'Harga harus berupa angka.' });
     }
-    const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
+    const imageUrl = req.file ? `/uploads/${req.file.filename}` : (bodyImageUrl || null);
     const product = await prisma.product.create({
       data: {
         name,
@@ -482,7 +482,7 @@ app.put('/api/products/:id', requireAdmin, upload.single('image'), async (req, r
       return res.status(404).json({ error: 'Produk tidak ditemukan.' });
     }
 
-    const { name, price, description, category, brand, stock, lowStockLimit, curationTag } = req.body;
+    const { name, price, description, category, brand, stock, lowStockLimit, curationTag, imageUrl: bodyImageUrl } = req.body;
     if (price !== undefined && isNaN(Number(price))) {
       return res.status(400).json({ error: 'Harga harus berupa angka.' });
     }
@@ -500,6 +500,15 @@ app.put('/api/products/:id', requireAdmin, upload.single('image'), async (req, r
 
     if (req.file) {
       updateData.imageUrl = `/uploads/${req.file.filename}`;
+      // Hapus gambar lama jika ada dan bukan URL eksternal
+      if (existingProduct.imageUrl && existingProduct.imageUrl.startsWith('/uploads/')) {
+        const oldPath = path.join(__dirname, 'public', existingProduct.imageUrl);
+        if (fs.existsSync(oldPath)) {
+          fs.unlinkSync(oldPath);
+        }
+      }
+    } else if (bodyImageUrl !== undefined) {
+      updateData.imageUrl = bodyImageUrl || null;
       // Hapus gambar lama jika ada dan bukan URL eksternal
       if (existingProduct.imageUrl && existingProduct.imageUrl.startsWith('/uploads/')) {
         const oldPath = path.join(__dirname, 'public', existingProduct.imageUrl);
@@ -1048,10 +1057,20 @@ app.get('/api/banners', async (req, res) => {
   }
 });
 
-app.post('/api/banners', requireAdmin, async (req, res) => {
+app.post('/api/banners', requireAdmin, upload.single('image'), async (req, res) => {
   try {
-    const { title, imageUrl, linkUrl, order, isActive } = req.body;
-    if (!imageUrl) return res.status(400).json({ error: 'Image URL is required' });
+    const { title, linkUrl, order, isActive, imageUrl: bodyImageUrl } = req.body;
+    let imageUrl = null;
+    if (req.file) {
+      imageUrl = `/uploads/${req.file.filename}`;
+    } else if (bodyImageUrl) {
+      imageUrl = bodyImageUrl;
+    }
+
+    if (!imageUrl) {
+      return res.status(400).json({ error: 'Gambar banner (file atau URL) wajib diisi.' });
+    }
+
     const banner = await prisma.banner.create({
       data: {
         title,
@@ -1063,12 +1082,20 @@ app.post('/api/banners', requireAdmin, async (req, res) => {
     });
     res.status(201).json(banner);
   } catch (error) {
+    console.error('Create banner error:', error);
     res.status(500).json({ error: 'Failed to create banner' });
   }
 });
 
 app.delete('/api/banners/:id', requireAdmin, async (req, res) => {
   try {
+    const existingBanner = await prisma.banner.findUnique({ where: { id: req.params.id } });
+    if (existingBanner && existingBanner.imageUrl && existingBanner.imageUrl.startsWith('/uploads/')) {
+      const imgPath = path.join(__dirname, 'public', existingBanner.imageUrl);
+      if (fs.existsSync(imgPath)) {
+        fs.unlinkSync(imgPath);
+      }
+    }
     await prisma.banner.delete({ where: { id: req.params.id } });
     res.json({ message: 'Banner deleted successfully' });
   } catch (error) {
@@ -1363,29 +1390,44 @@ app.delete('/api/reviews/:id', requireAdmin, async (req, res) => {
 });
 
 // ======= VARIANTS API =======
-app.post('/api/products/:id/variants', requireAdmin, async (req, res) => {
+app.post('/api/products/:id/variants', requireAdmin, upload.single('image'), async (req, res) => {
   try {
-    const { name, stock, price, imageUrl } = req.body;
+    const { name, stock, price, imageUrl: bodyImageUrl } = req.body;
     if (!name || stock === undefined) {
       return res.status(400).json({ error: 'Variant name and stock are required' });
     }
+    let imageUrl = null;
+    if (req.file) {
+      imageUrl = `/uploads/${req.file.filename}`;
+    } else if (bodyImageUrl) {
+      imageUrl = bodyImageUrl;
+    }
+
     const variant = await prisma.productVariant.create({
       data: {
         productId: req.params.id,
         name,
         stock: Number(stock),
         price: price ? Number(price) : null,
-        imageUrl: imageUrl || null
+        imageUrl: imageUrl
       }
     });
     res.status(201).json(variant);
   } catch (error) {
+    console.error('Create variant error:', error);
     res.status(500).json({ error: 'Failed to create variant' });
   }
 });
 
 app.delete('/api/products/variants/:variantId', requireAdmin, async (req, res) => {
   try {
+    const existingVariant = await prisma.productVariant.findUnique({ where: { id: req.params.variantId } });
+    if (existingVariant && existingVariant.imageUrl && existingVariant.imageUrl.startsWith('/uploads/')) {
+      const imgPath = path.join(__dirname, 'public', existingVariant.imageUrl);
+      if (fs.existsSync(imgPath)) {
+        fs.unlinkSync(imgPath);
+      }
+    }
     await prisma.productVariant.delete({ where: { id: req.params.variantId } });
     res.json({ message: 'Variant deleted successfully' });
   } catch (error) {
@@ -1492,6 +1534,212 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
   }
 });
 
+
+// ======= THEME API =======
+const siteSettingsPath = path.join(__dirname, 'data', 'site_settings.json');
+
+const defaultSiteSettings = {
+  defaultTheme: 'bright',
+  showThemeSwitcher: true,
+  primaryColor: null,
+  secondaryColor: null,
+  seasonTheme: 'default',
+  brandHighlight: [
+    { id: 'apple', name: 'Apple', logo: 'apple', active: true },
+    { id: 'samsung', name: 'Samsung', logo: 'smartphone', active: true },
+    { id: 'xiaomi', name: 'Xiaomi', logo: 'smartphone', active: true },
+    { id: 'oppo', name: 'Oppo', logo: 'smartphone', active: true },
+    { id: 'vivo', name: 'Vivo', logo: 'smartphone', active: true }
+  ],
+  categoryNavigation: ['phones', 'tablet', 'laptop', 'console', 'accessories', 'smarthome'],
+  footer: {
+    aboutText: 'Paris Ponsel Premium - Marketplace Elektronik Terpercaya dengan garansi resmi dan servis cepat 24 jam.',
+    facebook: 'https://facebook.com/parisponsel',
+    instagram: 'https://instagram.com/parisponsel',
+    twitter: 'https://twitter.com/parisponsel',
+    whatsapp: 'https://wa.me/6281234567890',
+    playstoreLink: '',
+    appstoreLink: ''
+  },
+  promoPopup: {
+    show: true,
+    badgeText: '💥 PENAWARAN EKSKLUSIF',
+    title: 'Spesial Untukmu Hari Ini!',
+    desc: 'Dapatkan gratis ongkos kirim ke seluruh Indonesia dengan kode kupon:',
+    couponCode: 'ONGKIRGRATIS'
+  },
+  whyUs: [
+    { id: 1, title: '100% Original', desc: 'Semua produk bergaransi resmi & tersertifikasi original dari brand.', icon: 'verified' },
+    { id: 2, title: 'Pengiriman Cepat', desc: 'Pengiriman ke seluruh Indonesia dengan estimasi 1–5 hari kerja.', icon: 'local_shipping' },
+    { id: 3, title: 'Layanan 24/7', desc: 'Tim customer service siap membantu kapan saja via WhatsApp & chat.', icon: 'support_agent' },
+    { id: 4, title: 'Transaksi Aman', desc: 'Pembayaran dilindungi teknologi enkripsi terbaru untuk keamanan Anda.', icon: 'lock' }
+  ]
+};
+
+let siteSettings = defaultSiteSettings;
+
+function loadSiteSettings() {
+  try {
+    if (fs.existsSync(siteSettingsPath)) {
+      const data = fs.readFileSync(siteSettingsPath, 'utf8');
+      siteSettings = { ...defaultSiteSettings, ...JSON.parse(data) };
+    } else {
+      fs.writeFileSync(siteSettingsPath, JSON.stringify(defaultSiteSettings, null, 2), 'utf8');
+    }
+  } catch (error) {
+    console.error('Failed to load site settings:', error);
+  }
+}
+
+function saveSiteSettings() {
+  try {
+    fs.writeFileSync(siteSettingsPath, JSON.stringify(siteSettings, null, 2), 'utf8');
+  } catch (error) {
+    console.error('Failed to save site settings:', error);
+  }
+}
+
+loadSiteSettings();
+
+app.get('/api/theme', (req, res) => {
+  res.json(siteSettings);
+});
+
+app.put('/api/theme', requireAdmin, (req, res) => {
+  const { primaryColor, secondaryColor, seasonTheme } = req.body;
+  if (primaryColor) siteSettings.primaryColor = primaryColor;
+  if (secondaryColor) siteSettings.secondaryColor = secondaryColor;
+  if (seasonTheme !== undefined) siteSettings.seasonTheme = seasonTheme;
+  saveSiteSettings();
+  res.json(siteSettings);
+});
+
+// ======= BANNERS API =======
+let bannersData = [];
+
+app.get('/api/banners', async (req, res) => {
+  try {
+    const banners = await prisma.banner.findMany({ orderBy: { createdAt: 'desc' } });
+    res.json(banners);
+  } catch (error) {
+    // Fallback if banner table doesn't exist yet
+    res.json(bannersData);
+  }
+});
+
+// ======= FLASH SALES API =======
+app.get('/api/flash-sales', async (req, res) => {
+  try {
+    const now = new Date();
+    const flashSales = await prisma.flashSale.findMany({
+      where: {
+        isActive: true,
+        startTime: { lte: now },
+        endTime: { gte: now }
+      },
+      include: { product: { include: { variants: true } } },
+      orderBy: { createdAt: 'desc' }
+    });
+    res.json(flashSales);
+  } catch (error) {
+    res.json([]);
+  }
+});
+
+// ======= REVIEWS PUBLIC API =======
+app.get('/api/reviews', async (req, res) => {
+  try {
+    const reviews = await prisma.review.findMany({
+      where: { isApproved: true },
+      include: { product: { select: { name: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 10
+    });
+    res.json(reviews);
+  } catch (error) {
+    res.json([]);
+  }
+});
+
+// ======= ADMIN SITE SETTINGS API =======
+app.get('/api/admin/site-settings', requireAdmin, (req, res) => {
+  res.json(siteSettings);
+});
+
+app.put('/api/admin/site-settings', requireAdmin, (req, res) => {
+  const { defaultTheme, showThemeSwitcher, primaryColor, secondaryColor, seasonTheme, brandHighlight, categoryNavigation, footer, promoPopup, whyUs } = req.body;
+  if (defaultTheme !== undefined && ['dark', 'bright'].includes(defaultTheme)) {
+    siteSettings.defaultTheme = defaultTheme;
+  }
+  if (showThemeSwitcher !== undefined) siteSettings.showThemeSwitcher = Boolean(showThemeSwitcher);
+  if (primaryColor !== undefined) siteSettings.primaryColor = primaryColor;
+  if (secondaryColor !== undefined) siteSettings.secondaryColor = secondaryColor;
+  if (seasonTheme !== undefined) siteSettings.seasonTheme = seasonTheme;
+  if (brandHighlight !== undefined && Array.isArray(brandHighlight)) siteSettings.brandHighlight = brandHighlight;
+  if (categoryNavigation !== undefined && Array.isArray(categoryNavigation)) siteSettings.categoryNavigation = categoryNavigation;
+  if (footer !== undefined && typeof footer === 'object') {
+    siteSettings.footer = { ...siteSettings.footer, ...footer };
+  }
+  if (promoPopup !== undefined && typeof promoPopup === 'object') {
+    siteSettings.promoPopup = { ...siteSettings.promoPopup, ...promoPopup };
+  }
+  if (whyUs !== undefined && Array.isArray(whyUs)) {
+    siteSettings.whyUs = whyUs;
+  }
+  saveSiteSettings();
+  res.json({ message: 'Site settings updated', settings: siteSettings });
+});
+
+// ======= HOMEPAGE CONFIG API =======
+const homepageConfigPath = path.join(__dirname, 'data', 'homepage_config.json');
+
+const defaultHomepageConfig = {
+  sections: ['hero', 'brand', 'flashsale', 'products', 'testimonials', 'whyus'],
+  showBrandSection: true,
+  showTestimonials: true,
+  showWhyUs: true
+};
+
+let homepageConfig = defaultHomepageConfig;
+
+function loadHomepageConfig() {
+  try {
+    if (fs.existsSync(homepageConfigPath)) {
+      const data = fs.readFileSync(homepageConfigPath, 'utf8');
+      homepageConfig = { ...defaultHomepageConfig, ...JSON.parse(data) };
+    } else {
+      fs.writeFileSync(homepageConfigPath, JSON.stringify(defaultHomepageConfig, null, 2), 'utf8');
+    }
+  } catch (error) {
+    console.error('Failed to load homepage config:', error);
+  }
+}
+
+function saveHomepageConfig() {
+  try {
+    fs.writeFileSync(homepageConfigPath, JSON.stringify(homepageConfig, null, 2), 'utf8');
+  } catch (error) {
+    console.error('Failed to save homepage config:', error);
+  }
+}
+
+loadHomepageConfig();
+
+app.get('/api/homepage-config', (req, res) => {
+  res.json(homepageConfig);
+});
+
+app.put('/api/admin/homepage-config', requireAdmin, (req, res) => {
+  const { sections, showBrandSection, showTestimonials, showWhyUs } = req.body;
+  if (sections && Array.isArray(sections)) homepageConfig.sections = sections;
+  if (showBrandSection !== undefined) homepageConfig.showBrandSection = Boolean(showBrandSection);
+  if (showTestimonials !== undefined) homepageConfig.showTestimonials = Boolean(showTestimonials);
+  if (showWhyUs !== undefined) homepageConfig.showWhyUs = Boolean(showWhyUs);
+  saveHomepageConfig();
+  res.json({ message: 'Homepage config updated', config: homepageConfig });
+});
+
 app.listen(PORT, () => {
   console.log(`Backend server running on http://localhost:${PORT}`);
 });
+

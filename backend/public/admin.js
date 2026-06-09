@@ -71,13 +71,53 @@ document.addEventListener('DOMContentLoaded', () => {
         'flashsale-section': 'Kampanye Flash Sale',
         'coupons-section': 'Kupon & Kode Promo',
         'reviews-section': 'Moderasi Ulasan',
-        'orders-section': 'Daftar Pesanan Belanja',
-        'profile-section': 'Pengaturan Profil Admin'
+        'orders-section': 'Daftar Pesanan Belanja'
     };
+
+    // Profile Drawer Logic
+    const topbarProfile = document.getElementById('topbar-profile');
+    const profileDrawer = document.getElementById('profile-drawer');
+    const profileDrawerOverlay = document.getElementById('profile-drawer-overlay');
+    const closeProfileDrawerBtn = document.getElementById('close-profile-drawer');
+
+    const openProfileDrawer = () => {
+        if (!authToken) return;
+        loadAdminProfile();
+        // Clear old msg
+        const msgEl = document.getElementById('profile-msg');
+        if (msgEl) msgEl.style.display = 'none';
+        
+        profileDrawer.classList.add('open');
+        profileDrawerOverlay.classList.add('open');
+        profileDrawerOverlay.style.display = 'block';
+    };
+
+    const closeProfileDrawer = () => {
+        profileDrawer.classList.remove('open');
+        profileDrawerOverlay.classList.remove('open');
+        setTimeout(() => {
+            if (!profileDrawerOverlay.classList.contains('open')) {
+                profileDrawerOverlay.style.display = 'none';
+            }
+        }, 300);
+    };
+
+    if (topbarProfile) {
+        topbarProfile.addEventListener('click', openProfileDrawer);
+    }
+    if (closeProfileDrawerBtn) {
+        closeProfileDrawerBtn.addEventListener('click', closeProfileDrawer);
+    }
+    if (profileDrawerOverlay) {
+        profileDrawerOverlay.addEventListener('click', closeProfileDrawer);
+    }
 
     navLinks.forEach(link => {
         link.addEventListener('click', () => {
             if (!authToken) return;
+
+            // Close profile drawer if open
+            closeProfileDrawer();
 
             navLinks.forEach(l => l.classList.remove('active'));
             sections.forEach(s => s.classList.remove('active'));
@@ -106,32 +146,46 @@ document.addEventListener('DOMContentLoaded', () => {
                 fetchPendingReviews();
             } else if (targetId === 'orders-section') {
                 fetchOrders();
-            } else if (targetId === 'profile-section') {
-                loadAdminProfile();
             }
         });
     });
 
-    // Form Event Listeners
-    document.getElementById('product-form').addEventListener('submit', handleProductSubmit);
-    document.getElementById('stock-tag-form').addEventListener('submit', handleStockTagSubmit);
-    document.getElementById('add-variant-form').addEventListener('submit', handleAddVariantSubmit);
-    document.getElementById('banner-form').addEventListener('submit', handleBannerSubmit);
-    document.getElementById('theme-form').addEventListener('submit', handleThemeSubmit);
-    document.getElementById('flashsale-form').addEventListener('submit', handleFlashSaleSubmit);
-    document.getElementById('coupon-form').addEventListener('submit', handleCouponSubmit);
-    document.getElementById('admin-profile-form').addEventListener('submit', handleProfileSubmit);
+    // Form Event Listeners (Safely wrapped to prevent crashes if elements are missing)
+    const registerFormSubmit = (id, handler) => {
+        const form = document.getElementById(id);
+        if (form) {
+            form.addEventListener('submit', handler);
+        }
+    };
+    registerFormSubmit('product-form', handleProductSubmit);
+    registerFormSubmit('stock-tag-form', handleStockTagSubmit);
+    registerFormSubmit('add-variant-form', handleAddVariantSubmit);
+    registerFormSubmit('banner-form', handleBannerSubmit);
+    registerFormSubmit('theme-form', handleThemeSubmit);
+    registerFormSubmit('flashsale-form', handleFlashSaleSubmit);
+    registerFormSubmit('coupon-form', handleCouponSubmit);
+    registerFormSubmit('admin-profile-form', handleProfileSubmit);
+    registerFormSubmit('footer-form', handleFooterSubmit);
+    registerFormSubmit('homepage-config-form', handleHomepageConfigSubmit);
+    registerFormSubmit('add-brand-form-site', handleBrandAddSubmit);
+    registerFormSubmit('category-nav-form', handleCategoryNavSubmit);
+    registerFormSubmit('promo-popup-form', handlePromoPopupSubmit);
+    registerFormSubmit('whyus-config-form', handleWhyUsSubmit);
 
     // Theme Color Picker Syncer
     const primaryPicker = document.getElementById('theme-primary-picker');
     const primaryHex = document.getElementById('theme-primary-hex');
-    primaryPicker.addEventListener('input', (e) => { primaryHex.value = e.target.value.toUpperCase(); });
-    primaryHex.addEventListener('input', (e) => { primaryPicker.value = e.target.value; });
+    if (primaryPicker && primaryHex) {
+        primaryPicker.addEventListener('input', (e) => { primaryHex.value = e.target.value.toUpperCase(); });
+        primaryHex.addEventListener('input', (e) => { primaryPicker.value = e.target.value; });
+    }
 
     const secondaryPicker = document.getElementById('theme-secondary-picker');
     const secondaryHex = document.getElementById('theme-secondary-hex');
-    secondaryPicker.addEventListener('input', (e) => { secondaryHex.value = e.target.value.toUpperCase(); });
-    secondaryHex.addEventListener('input', (e) => { secondaryPicker.value = e.target.value; });
+    if (secondaryPicker && secondaryHex) {
+        secondaryPicker.addEventListener('input', (e) => { secondaryHex.value = e.target.value.toUpperCase(); });
+        secondaryHex.addEventListener('input', (e) => { secondaryPicker.value = e.target.value; });
+    }
 
     // Admin login form submission
     const loginForm = document.getElementById('admin-login-form');
@@ -144,6 +198,29 @@ document.addEventListener('DOMContentLoaded', () => {
     if (logoutBtn) {
         logoutBtn.addEventListener('click', handleAdminLogout);
     }
+
+    // Image source toggle helpers
+    const setupImageToggle = (radioName, fileWrapperId, urlWrapperId) => {
+        const radios = document.querySelectorAll(`input[name="${radioName}"]`);
+        const fileWrapper = document.getElementById(fileWrapperId);
+        const urlWrapper = document.getElementById(urlWrapperId);
+        
+        radios.forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                if (e.target.value === 'file') {
+                    if (fileWrapper) fileWrapper.style.display = 'block';
+                    if (urlWrapper) urlWrapper.style.display = 'none';
+                } else {
+                    if (fileWrapper) fileWrapper.style.display = 'none';
+                    if (urlWrapper) urlWrapper.style.display = 'block';
+                }
+            });
+        });
+    };
+
+    setupImageToggle('prod-image-source', 'prod-image-file-wrapper', 'prod-image-url-wrapper');
+    setupImageToggle('var-image-source', 'var-image-file-wrapper', 'var-image-url-wrapper');
+    setupImageToggle('banner-image-source', 'banner-image-file-wrapper', 'banner-image-url-wrapper');
 
     // Check URL parameters first for redirected logins, fallback to localStorage
     const urlParams = new URLSearchParams(window.location.search);
@@ -215,11 +292,16 @@ async function handleAdminLogin(e) {
 }
 
 function handleAdminLogout() {
-    if (confirm('Apakah Anda yakin ingin keluar dari panel admin?')) {
-        authToken = null;
-        localStorage.removeItem('paris_ponsel_admin_session');
-        localStorage.removeItem('paris_ponsel_session');
-        window.location.href = window.location.protocol + '//' + window.location.hostname;
+    authToken = null;
+    localStorage.removeItem('paris_ponsel_admin_session');
+    localStorage.removeItem('paris_ponsel_session');
+    
+    // Redirect dynamically to correct landing page URL with logout flag
+    const isDev = window.location.port === '3000';
+    if (isDev) {
+        window.location.href = window.location.protocol + '//' + window.location.hostname + ':5173?logout=true';
+    } else {
+        window.location.href = '/?logout=true';
     }
 }
 
@@ -389,6 +471,13 @@ function openProductModal() {
     document.getElementById('modal-title').innerText = 'Tambah Produk';
     document.getElementById('product-form').reset();
     document.getElementById('prod-id').value = '';
+    
+    const fileRadio = document.querySelector('input[name="prod-image-source"][value="file"]');
+    if (fileRadio) {
+        fileRadio.checked = true;
+        fileRadio.dispatchEvent(new Event('change'));
+    }
+    
     document.getElementById('product-modal').classList.add('active');
 }
 
@@ -400,6 +489,35 @@ function openEditModal(product) {
     document.getElementById('prod-price').value = product.price;
     document.getElementById('prod-category').value = product.category;
     document.getElementById('prod-desc').value = product.description;
+
+    const fileRadio = document.querySelector('input[name="prod-image-source"][value="file"]');
+    const urlRadio = document.querySelector('input[name="prod-image-source"][value="url"]');
+    const urlInput = document.getElementById('prod-image-url');
+    
+    if (product.imageUrl) {
+        if (product.imageUrl.startsWith('/uploads/')) {
+            if (fileRadio) {
+                fileRadio.checked = true;
+                fileRadio.dispatchEvent(new Event('change'));
+            }
+            document.getElementById('prod-image-file').value = '';
+            if (urlInput) urlInput.value = '';
+        } else {
+            if (urlRadio) {
+                urlRadio.checked = true;
+                urlRadio.dispatchEvent(new Event('change'));
+            }
+            if (urlInput) urlInput.value = product.imageUrl;
+        }
+    } else {
+        if (fileRadio) {
+            fileRadio.checked = true;
+            fileRadio.dispatchEvent(new Event('change'));
+        }
+        document.getElementById('prod-image-file').value = '';
+        if (urlInput) urlInput.value = '';
+    }
+
     document.getElementById('product-modal').classList.add('active');
 }
 
@@ -417,9 +535,21 @@ async function handleProductSubmit(e) {
     formData.append('category', document.getElementById('prod-category').value);
     formData.append('description', document.getElementById('prod-desc').value);
 
-    const imageFile = document.getElementById('prod-image').files[0];
-    if (imageFile) {
-        formData.append('image', imageFile);
+    const source = document.querySelector('input[name="prod-image-source"]:checked').value;
+    if (source === 'file') {
+        const imageFile = document.getElementById('prod-image-file').files[0];
+        if (imageFile) {
+            if (imageFile.size > 10 * 1024 * 1024) {
+                alert('Ukuran file gambar produk melebihi batas maksimal 10MB.');
+                return;
+            }
+            formData.append('image', imageFile);
+        }
+    } else {
+        const imageUrl = document.getElementById('prod-image-url').value.trim();
+        if (imageUrl) {
+            formData.append('imageUrl', imageUrl);
+        }
     }
 
     try {
@@ -557,17 +687,44 @@ async function handleAddVariantSubmit(e) {
     const stock = Number(document.getElementById('var-stock').value);
     const priceVal = document.getElementById('var-price').value;
     const price = priceVal !== '' ? Number(priceVal) : null;
-    const imageUrl = document.getElementById('var-image').value.trim() || null;
+
+    const formData = new FormData();
+    formData.append('name', name);
+    formData.append('stock', stock);
+    if (price !== null) {
+        formData.append('price', price);
+    }
+
+    const source = document.querySelector('input[name="var-image-source"]:checked').value;
+    if (source === 'file') {
+        const imageFile = document.getElementById('var-image-file').files[0];
+        if (imageFile) {
+            if (imageFile.size > 10 * 1024 * 1024) {
+                alert('Ukuran file gambar varian melebihi batas maksimal 10MB.');
+                return;
+            }
+            formData.append('image', imageFile);
+        }
+    } else {
+        const imageUrl = document.getElementById('var-image-url').value.trim();
+        if (imageUrl) {
+            formData.append('imageUrl', imageUrl);
+        }
+    }
 
     try {
         const res = await fetch(`${API_URL}/products/${productId}/variants`, {
             method: 'POST',
-            headers: getAuthHeaders(),
-            body: JSON.stringify({ name, stock, price, imageUrl })
+            body: formData
         });
         if (res.ok) {
             alert('Varian berhasil ditambahkan!');
             document.getElementById('add-variant-form').reset();
+            const fileRadio = document.querySelector('input[name="var-image-source"][value="file"]');
+            if (fileRadio) {
+                fileRadio.checked = true;
+                fileRadio.dispatchEvent(new Event('change'));
+            }
             loadProductVariants();
         } else {
             const err = await res.json();
@@ -629,19 +786,50 @@ function renderBanners(list) {
 async function handleBannerSubmit(e) {
     e.preventDefault();
     const title = document.getElementById('banner-title').value.trim();
-    const imageUrl = document.getElementById('banner-image').value.trim();
     const linkUrl = document.getElementById('banner-link').value.trim() || null;
     const order = Number(document.getElementById('banner-order').value || 0);
+
+    const formData = new FormData();
+    formData.append('title', title);
+    if (linkUrl) {
+        formData.append('linkUrl', linkUrl);
+    }
+    formData.append('order', order);
+
+    const source = document.querySelector('input[name="banner-image-source"]:checked').value;
+    if (source === 'file') {
+        const imageFile = document.getElementById('banner-image-file').files[0];
+        if (!imageFile) {
+            alert('File gambar banner wajib diunggah.');
+            return;
+        }
+        if (imageFile.size > 10 * 1024 * 1024) {
+            alert('Ukuran file gambar banner melebihi batas maksimal 10MB.');
+            return;
+        }
+        formData.append('image', imageFile);
+    } else {
+        const imageUrl = document.getElementById('banner-image-url').value.trim();
+        if (!imageUrl) {
+            alert('Tautan URL gambar banner wajib diisi.');
+            return;
+        }
+        formData.append('imageUrl', imageUrl);
+    }
 
     try {
         const res = await fetch(`${API_URL}/banners`, {
             method: 'POST',
-            headers: getAuthHeaders(),
-            body: JSON.stringify({ title, imageUrl, linkUrl, order })
+            body: formData
         });
         if (res.ok) {
             alert('Banner berhasil ditambahkan!');
             document.getElementById('banner-form').reset();
+            const fileRadio = document.querySelector('input[name="banner-image-source"][value="file"]');
+            if (fileRadio) {
+                fileRadio.checked = true;
+                fileRadio.dispatchEvent(new Event('change'));
+            }
             fetchBanners();
         } else {
             const err = await res.json();
@@ -667,6 +855,9 @@ async function fetchTheme() {
         const res = await fetch(`${API_URL}/theme`);
         const data = await res.json();
         
+        document.getElementById('theme-default').value = data.defaultTheme || 'bright';
+        document.getElementById('theme-switcher-toggle').checked = data.showThemeSwitcher !== false;
+
         document.getElementById('theme-primary-picker').value = data.primaryColor || '#00E5FF';
         document.getElementById('theme-primary-hex').value = (data.primaryColor || '#00E5FF').toUpperCase();
         
@@ -674,23 +865,341 @@ async function fetchTheme() {
         document.getElementById('theme-secondary-hex').value = (data.secondaryColor || '#00838F').toUpperCase();
         
         document.getElementById('theme-season').value = data.seasonTheme || 'default';
+
+        // Populate footer config
+        const footer = data.footer || {};
+        document.getElementById('footer-about-text').value = footer.aboutText || '';
+        document.getElementById('footer-wa').value = footer.whatsapp || '';
+        document.getElementById('footer-fb').value = footer.facebook || '';
+        document.getElementById('footer-ig').value = footer.instagram || '';
+        document.getElementById('footer-tw').value = footer.twitter || '';
+
+        // Populate promo config
+        const promo = data.promoPopup || {};
+        document.getElementById('promo-show').checked = promo.show !== false;
+        document.getElementById('promo-badge').value = promo.badgeText || '💥 PENAWARAN EKSKLUSIF';
+        document.getElementById('promo-title').value = promo.title || 'Spesial Untukmu Hari Ini!';
+        document.getElementById('promo-desc').value = promo.desc || '';
+        document.getElementById('promo-coupon-code').value = promo.couponCode || 'ONGKIRGRATIS';
+
+        // Populate why us config
+        renderWhyUsList(data.whyUs || []);
+
+        // Populate brand highlights
+        renderBrandHighlightList(data.brandHighlight || []);
+
+        // Populate category nav items
+        document.getElementById('category-nav-items').value = (data.categoryNavigation || []).join(', ');
+
+        // Fetch and populate homepage config
+        fetchHomepageConfig();
     } catch (e) { console.error(e); }
+}
+
+async function fetchHomepageConfig() {
+    try {
+        const res = await fetch(`${API_URL}/homepage-config`);
+        const config = await res.json();
+        
+        const sections = config.sections || ['hero', 'brand', 'flashsale', 'products', 'testimonials', 'whyus'];
+        document.getElementById('order-hero').value = sections.indexOf('hero') + 1;
+        document.getElementById('order-brand').value = sections.indexOf('brand') + 1;
+        document.getElementById('order-flashsale').value = sections.indexOf('flashsale') + 1;
+        document.getElementById('order-products').value = sections.indexOf('products') + 1;
+        document.getElementById('order-testimonials').value = sections.indexOf('testimonials') + 1;
+        document.getElementById('order-whyus').value = sections.indexOf('whyus') + 1;
+
+        document.getElementById('show-brand-section').checked = config.showBrandSection !== false;
+        document.getElementById('show-testimonials-section').checked = config.showTestimonials !== false;
+        document.getElementById('show-whyus-section').checked = config.showWhyUs !== false;
+    } catch (e) {
+        console.error('Failed to load homepage config:', e);
+    }
 }
 
 async function handleThemeSubmit(e) {
     e.preventDefault();
-    const primaryColor = document.getElementById('theme-primary-hex').value.trim();
-    const secondaryColor = document.getElementById('theme-secondary-hex').value.trim();
+    const defaultTheme = document.getElementById('theme-default').value;
+    const showThemeSwitcher = document.getElementById('theme-switcher-toggle').checked;
+    const primaryColor = document.getElementById('theme-primary-hex').value.trim() || null;
+    const secondaryColor = document.getElementById('theme-secondary-hex').value.trim() || null;
     const seasonTheme = document.getElementById('theme-season').value;
 
     try {
-        const res = await fetch(`${API_URL}/theme`, {
-            method: 'POST',
+        const res = await fetch(`${API_URL}/admin/site-settings`, {
+            method: 'PUT',
             headers: getAuthHeaders(),
-            body: JSON.stringify({ primaryColor, secondaryColor, seasonTheme })
+            body: JSON.stringify({ defaultTheme, showThemeSwitcher, primaryColor, secondaryColor, seasonTheme })
         });
         if (res.ok) {
-            alert('Tema berhasil disimpan dan langsung diterapkan!');
+            alert('Pengaturan tema berhasil disimpan!');
+            fetchTheme();
+        } else {
+            alert('Gagal menyimpan tema.');
+        }
+    } catch (e) { console.error(e); }
+}
+
+async function handleFooterSubmit(e) {
+    e.preventDefault();
+    const aboutText = document.getElementById('footer-about-text').value.trim();
+    const whatsapp = document.getElementById('footer-wa').value.trim();
+    const facebook = document.getElementById('footer-fb').value.trim();
+    const instagram = document.getElementById('footer-ig').value.trim();
+    const twitter = document.getElementById('footer-tw').value.trim();
+
+    try {
+        const res = await fetch(`${API_URL}/admin/site-settings`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+                footer: { aboutText, whatsapp, facebook, instagram, twitter }
+            })
+        });
+        if (res.ok) {
+            alert('Footer berhasil disimpan!');
+        } else {
+            alert('Gagal menyimpan footer.');
+        }
+    } catch (e) { console.error(e); }
+}
+
+async function handleHomepageConfigSubmit(e) {
+    e.preventDefault();
+    const orderHero = parseInt(document.getElementById('order-hero').value) || 1;
+    const orderBrand = parseInt(document.getElementById('order-brand').value) || 2;
+    const orderFlashsale = parseInt(document.getElementById('order-flashsale').value) || 3;
+    const orderProducts = parseInt(document.getElementById('order-products').value) || 4;
+    const orderTestimonials = parseInt(document.getElementById('order-testimonials').value) || 5;
+    const orderWhyus = parseInt(document.getElementById('order-whyus').value) || 6;
+
+    const sectionOrders = [
+        { name: 'hero', order: orderHero },
+        { name: 'brand', order: orderBrand },
+        { name: 'flashsale', order: orderFlashsale },
+        { name: 'products', order: orderProducts },
+        { name: 'testimonials', order: orderTestimonials },
+        { name: 'whyus', order: orderWhyus }
+    ];
+    
+    sectionOrders.sort((a, b) => a.order - b.order);
+    const sections = sectionOrders.map(s => s.name);
+
+    const showBrandSection = document.getElementById('show-brand-section').checked;
+    const showTestimonials = document.getElementById('show-testimonials-section').checked;
+    const showWhyUs = document.getElementById('show-whyus-section').checked;
+
+    try {
+        const res = await fetch(`${API_URL}/admin/homepage-config`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ sections, showBrandSection, showTestimonials, showWhyUs })
+        });
+        if (res.ok) {
+            alert('Konfigurasi homepage berhasil disimpan!');
+            fetchTheme();
+        } else {
+            alert('Gagal menyimpan konfigurasi homepage.');
+        }
+    } catch (e) { console.error(e); }
+}
+
+async function handleCategoryNavSubmit(e) {
+    e.preventDefault();
+    const categoryNavInput = document.getElementById('category-nav-items').value.trim();
+    const categoryNavigation = categoryNavInput.split(',').map(s => s.trim()).filter(Boolean);
+
+    try {
+        const res = await fetch(`${API_URL}/admin/site-settings`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ categoryNavigation })
+        });
+        if (res.ok) {
+            alert('Kategori navigasi berhasil disimpan!');
+            fetchTheme();
+        } else {
+            alert('Gagal menyimpan kategori.');
+        }
+    } catch (e) { console.error(e); }
+}
+
+async function handlePromoPopupSubmit(e) {
+    e.preventDefault();
+    const show = document.getElementById('promo-show').checked;
+    const badgeText = document.getElementById('promo-badge').value.trim();
+    const title = document.getElementById('promo-title').value.trim();
+    const desc = document.getElementById('promo-desc').value.trim();
+    const couponCode = document.getElementById('promo-coupon-code').value.trim();
+
+    try {
+        const res = await fetch(`${API_URL}/admin/site-settings`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+                promoPopup: { show, badgeText, title, desc, couponCode }
+            })
+        });
+        if (res.ok) {
+            alert('Konfigurasi promo kupon popup berhasil disimpan!');
+            fetchTheme();
+        } else {
+            alert('Gagal menyimpan konfigurasi.');
+        }
+    } catch (e) { console.error(e); }
+}
+
+let currentWhyUs = [];
+function renderWhyUsList(list) {
+    currentWhyUs = list || [];
+    const container = document.getElementById('whyus-items-container');
+    container.innerHTML = '';
+    
+    currentWhyUs.forEach((item, idx) => {
+        const itemBox = document.createElement('div');
+        itemBox.className = 'whyus-config-item';
+        itemBox.style.display = 'flex';
+        itemBox.style.flexDirection = 'column';
+        itemBox.style.gap = '0.4rem';
+        itemBox.style.padding = '1rem';
+        itemBox.style.background = 'var(--surface-container-high)';
+        itemBox.style.borderRadius = '8px';
+        itemBox.style.border = '1px solid var(--outline-variant)';
+        itemBox.style.marginBottom = '0.5rem';
+        
+        itemBox.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+                <span style="font-size:0.85rem; font-weight:700; color:var(--primary);">Card ${idx + 1}</span>
+            </div>
+            <div class="form-group" style="margin-bottom:0.4rem;">
+                <label style="font-size:0.75rem;">Ikon (Material Icon)</label>
+                <input type="text" class="form-input whyus-icon" value="${item.icon || 'verified'}" style="height:36px; font-size:0.85rem;">
+            </div>
+            <div class="form-group" style="margin-bottom:0.4rem;">
+                <label style="font-size:0.75rem;">Judul</label>
+                <input type="text" class="form-input whyus-title" value="${item.title || ''}" style="height:36px; font-size:0.85rem;">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label style="font-size:0.75rem;">Deskripsi</label>
+                <textarea class="form-input whyus-desc" rows="2" style="font-size:0.85rem; padding: 0.5rem;">${item.desc || ''}</textarea>
+            </div>
+        `;
+        container.appendChild(itemBox);
+    });
+}
+
+async function handleWhyUsSubmit(e) {
+    e.preventDefault();
+    const items = [];
+    const container = document.getElementById('whyus-items-container');
+    const itemBoxes = container.querySelectorAll('.whyus-config-item');
+    
+    itemBoxes.forEach((box, idx) => {
+        const icon = box.querySelector('.whyus-icon').value.trim();
+        const title = box.querySelector('.whyus-title').value.trim();
+        const desc = box.querySelector('.whyus-desc').value.trim();
+        items.push({ id: idx + 1, icon, title, desc });
+    });
+
+    try {
+        const res = await fetch(`${API_URL}/admin/site-settings`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ whyUs: items })
+        });
+        if (res.ok) {
+            alert('Konfigurasi Kenapa Memilih Kami berhasil disimpan!');
+            fetchTheme();
+        } else {
+            alert('Gagal menyimpan konfigurasi.');
+        }
+    } catch (e) { console.error(e); }
+}
+
+let currentBrands = [];
+function renderBrandHighlightList(brands) {
+    currentBrands = brands;
+    const container = document.getElementById('brand-list-container');
+    container.innerHTML = '';
+    if (brands.length === 0) {
+        container.innerHTML = '<p class="text-center py-2 text-muted">Belum ada brand di-highlight.</p>';
+        return;
+    }
+    brands.forEach((brand, idx) => {
+        const row = document.createElement('div');
+        row.className = 'brand-admin-row';
+        row.style.display = 'flex';
+        row.style.alignItems = 'center';
+        row.style.justifyContent = 'space-between';
+        row.style.padding = '0.5rem 0.75rem';
+        row.style.background = 'var(--surface-container-high)';
+        row.style.borderRadius = '8px';
+        row.style.gap = '1rem';
+        row.style.marginBottom = '0.5rem';
+        row.innerHTML = `
+            <div style="display:flex; align-items:center; gap:0.5rem;">
+                <span class="material-symbols-outlined">${brand.logo || 'smartphone'}</span>
+                <strong>${brand.name}</strong>
+            </div>
+            <div style="display:flex; align-items:center; gap:0.5rem;">
+                <button type="button" class="btn-sm" style="background:${brand.active ? 'var(--primary)' : 'var(--outline)'}; color:#fff; border-radius:6px; padding: 4px 8px; font-size: 0.75rem; border: none; cursor:pointer;" onclick="toggleBrandHighlight(${idx})">
+                    ${brand.active ? 'Aktif' : 'Nonaktif'}
+                </button>
+                <button type="button" class="btn-icon" style="width:32px; height:32px;" onclick="deleteBrandHighlight(${idx})">
+                    <span class="material-symbols-outlined" style="font-size:1.1rem;">delete</span>
+                </button>
+            </div>
+        `;
+        container.appendChild(row);
+    });
+}
+
+window.toggleBrandHighlight = async function(idx) {
+    currentBrands[idx].active = !currentBrands[idx].active;
+    await updateBrandsOnBackend();
+}
+
+window.deleteBrandHighlight = async function(idx) {
+    if (!confirm(`Hapus brand ${currentBrands[idx].name}?`)) return;
+    currentBrands.splice(idx, 1);
+    await updateBrandsOnBackend();
+}
+
+async function updateBrandsOnBackend() {
+    try {
+        const res = await fetch(`${API_URL}/admin/site-settings`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ brandHighlight: currentBrands })
+        });
+        if (res.ok) {
+            fetchTheme();
+        }
+    } catch (e) { console.error(e); }
+}
+
+async function handleBrandAddSubmit(e) {
+    e.preventDefault();
+    const name = document.getElementById('new-brand-name').value.trim();
+    const logo = document.getElementById('new-brand-logo').value.trim() || 'smartphone';
+    const id = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    if (currentBrands.some(b => b.id === id)) {
+        alert('Brand sudah terdaftar.');
+        return;
+    }
+
+    currentBrands.push({ id, name, logo, active: true });
+    try {
+        const res = await fetch(`${API_URL}/admin/site-settings`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ brandHighlight: currentBrands })
+        });
+        if (res.ok) {
+            alert('Brand highlight berhasil ditambahkan!');
+            document.getElementById('add-brand-form-site').reset();
+            document.getElementById('new-brand-logo').value = 'smartphone';
             fetchTheme();
         }
     } catch (e) { console.error(e); }
@@ -998,6 +1507,9 @@ async function handleProfileSubmit(e) {
             access_token: data.token,
             user: data.user
         }));
+
+        const nameEl = document.getElementById('top-admin-name');
+        if (nameEl) nameEl.textContent = data.user.name || 'Admin';
 
         msgEl.textContent = '✅ Profil berhasil diperbarui!';
         msgEl.style.color = 'var(--success)';

@@ -2,8 +2,8 @@
   <div class="cart-view container">
     <div class="cart-header animate-fade-in">
       <div>
-        <span class="eyebrow font-headline">Keranjang Belanja</span>
-        <h1 class="title font-headline">Ringkasan <span class="text-gradient">Pesanan</span></h1>
+        <span class="section-tag">Keranjang Belanja</span>
+        <h1 class="page-title">Ringkasan <span style="color:var(--primary)">Pesanan</span></h1>
       </div>
       <router-link to="/" class="btn-outline">
         <span class="material-symbols-outlined">arrow_back</span>
@@ -12,9 +12,9 @@
     </div>
 
     <!-- Empty State -->
-    <div v-if="cartItems.length === 0" class="empty-cart glass-card animate-fade-in">
+    <div v-if="cartItems.length === 0" class="empty-cart card animate-fade-in">
       <span class="material-symbols-outlined empty-icon">shopping_cart</span>
-      <h3 class="font-headline">Keranjang Masih Kosong</h3>
+      <h3>Keranjang Masih Kosong</h3>
       <p>Temukan smartphone impian Anda dan tambahkan ke keranjang belanja.</p>
       <router-link to="/" class="btn-primary">Mulai Belanja</router-link>
     </div>
@@ -22,7 +22,7 @@
     <!-- Cart Content -->
     <div v-else class="cart-content animate-fade-in">
       <div class="cart-items">
-        <div v-for="item in cartItems" :key="item.id" class="cart-item glass-card">
+        <div v-for="item in cartItems" :key="item.id" class="cart-item card">
           <div class="item-img-wrap">
             <img v-if="item.imageUrl" :src="item.imageUrl" :alt="item.name" class="item-img" />
             <img v-else-if="item.image_url" :src="item.image_url" :alt="item.name" class="item-img" />
@@ -31,7 +31,7 @@
             </div>
           </div>
           <div class="item-info">
-            <h4 class="font-headline">{{ item.name }}</h4>
+            <h4>{{ item.name }}</h4>
             <p>{{ item.description?.substring(0, 60) }}...</p>
             <div class="item-controls">
               <button class="ctrl-btn" @click="decreaseQty(item.id)">−</button>
@@ -51,10 +51,10 @@
 
       <!-- Available Bundles for Cross-selling -->
       <div v-if="bundles && bundles.length" class="bundles-section mt-5 animate-fade-in">
-        <h3 class="font-headline section-title mb-4">🎁 Paket Hemat Bundling</h3>
+        <h3 style="font-weight:700;margin-bottom:1.25rem;">🎁 Paket Hemat Bundling</h3>
         <div class="bundles-grid">
-          <div v-for="b in bundles" :key="b.id" class="bundle-card glass-card">
-            <h4 class="font-headline text-gradient">{{ b.name }}</h4>
+          <div v-for="b in bundles" :key="b.id" class="bundle-card card">
+            <h4 style="font-size:1rem;font-weight:700;color:var(--primary);">{{ b.name }}</h4>
             <p class="bundle-desc mt-2">{{ b.description }}</p>
             <div class="bundle-footer mt-4">
               <div class="bundle-price-box">
@@ -71,8 +71,8 @@
 
       <!-- Order Summary Sidebar -->
       <div class="order-summary">
-        <div class="summary-card glass-card">
-          <h3 class="font-headline summary-title">Ringkasan Pembayaran</h3>
+        <div class="summary-card card">
+          <h3 class="summary-title">Ringkasan Pembayaran</h3>
           <div class="summary-rows">
             <div v-for="item in cartItems" :key="item.id" class="summary-row">
               <span class="summary-item-name">{{ item.name }} ×{{ item.qty }}</span>
@@ -96,9 +96,9 @@
     <!-- Clear Cart Confirmation Modal -->
     <Transition name="modal-fade">
       <div v-if="showClearConfirm" class="confirm-overlay" @click.self="showClearConfirm = false">
-        <div class="confirm-modal glass-card">
+        <div class="confirm-modal card">
           <span class="material-symbols-outlined confirm-icon">delete_sweep</span>
-          <h3 class="font-headline">Kosongkan Keranjang?</h3>
+          <h3>Kosongkan Keranjang?</h3>
           <p>Semua item pilihan smartphone Anda akan dihapus dari daftar belanja.</p>
           <div class="confirm-actions">
             <button class="btn-outline btn-cancel-confirm" @click="showClearConfirm = false">Batal</button>
@@ -199,26 +199,19 @@ const handleCheckout = () => {
 
 <style scoped>
 .cart-view {
-  padding-top: 8rem;
-  padding-bottom: 8rem;
-}
-.eyebrow {
-  display: block;
-  font-size: 0.75rem;
-  color: var(--secondary);
-  letter-spacing: 0.15em;
-  font-weight: 700;
-  margin-bottom: 0.5rem;
+  padding-top: 2rem;
+  padding-bottom: 5rem;
 }
 .cart-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  margin-bottom: 3.5rem;
+  margin-bottom: 2rem;
 }
-.title {
-  font-size: 2.25rem;
-  font-weight: 800;
+.page-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin-top: 0.25rem;
 }
 
 .empty-cart {
@@ -243,6 +236,94 @@ const handleCheckout = () => {
   font-size: 0.9rem;
   margin-bottom: 1.5rem;
 }
+
+.cart-item {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  padding: 1.25rem;
+  border-radius: 16px;
+}
+@media (max-width: 500px) {
+  .cart-item { flex-wrap: wrap; }
+  .item-price-col { width: 100%; flex-direction: row; justify-content: space-between; align-items: center; }
+}
+
+.item-img {
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--outline-variant);
+}
+.item-img-placeholder {
+  width: 80px;
+  height: 80px;
+  background: var(--surface-container);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-surface-muted);
+  font-size: 2rem;
+}
+
+.item-info { flex: 1; }
+.item-info h4 { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.25rem; }
+.item-info p { font-size: 0.78rem; color: var(--on-surface-variant); margin-bottom: 0.75rem; }
+
+.item-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.ctrl-btn {
+  width: 30px; height: 30px;
+  background: var(--surface-container);
+  border: 1.5px solid var(--outline-variant);
+  border-radius: 8px;
+  color: var(--on-surface);
+  font-size: 1rem;
+  font-weight: bold;
+  display: flex; align-items: center; justify-content: center;
+  transition: var(--transition-smooth);
+}
+.ctrl-btn:hover {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+.qty {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  min-width: 1.5rem;
+  text-align: center;
+}
+
+.item-price-col {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+}
+.item-unit-price { font-size: 0.72rem; color: var(--on-surface-variant); }
+.item-subtotal {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+.remove-btn {
+  background: none;
+  border: none;
+  color: var(--secondary);
+  padding: 0.25rem;
+  border-radius: 8px;
+  transition: background 0.2s ease;
+}
+.remove-btn:hover { background: var(--secondary-light); }
 
 .cart-content {
   display: grid;

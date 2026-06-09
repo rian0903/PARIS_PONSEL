@@ -40,7 +40,7 @@
   transform: translate(-50%, -50%);
   width: 450px;
   height: 450px;
-  background: radial-gradient(circle, rgba(0, 229, 255, 0.06) 0%, transparent 60%);
+  background: radial-gradient(circle, var(--primary-light) 0%, transparent 60%);
   filter: blur(60px);
   pointer-events: none;
 }

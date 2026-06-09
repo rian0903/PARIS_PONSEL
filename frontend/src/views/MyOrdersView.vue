@@ -246,7 +246,7 @@ onMounted(async () => {
 
 .order-divider {
   height: 1px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--outline-variant);
   margin: 1.5rem 0;
 }
 
@@ -272,7 +272,7 @@ onMounted(async () => {
   overflow: hidden;
   font-size: 1.5rem;
   color: var(--on-surface-variant);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--outline-variant);
 }
 .item-img-wrap img {
   width: 100%;
@@ -335,7 +335,7 @@ onMounted(async () => {
 
 /* Skeleton Loading */
 .skeleton-card {
-  border: 1px solid rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--outline-variant);
 }
 .skeleton-line {
   background: linear-gradient(90deg, var(--surface-container) 25%, var(--surface-container-high) 50%, var(--surface-container) 75%);

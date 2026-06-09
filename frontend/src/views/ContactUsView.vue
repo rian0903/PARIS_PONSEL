@@ -281,14 +281,15 @@ const toggleFaq = (i) => {
 }
 .contact-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(0,229,255,0.2);
+  border-color: var(--primary);
+  box-shadow: var(--card-shadow-hover);
 }
 .contact-card-icon {
   width: 2.75rem;
   height: 2.75rem;
   border-radius: 0.75rem;
-  background: rgba(0,229,255,0.1);
-  border: 1px solid rgba(0,229,255,0.2);
+  background: var(--primary-light);
+  border: 1px solid var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -357,26 +358,8 @@ const toggleFaq = (i) => {
   color: var(--on-surface-variant);
   letter-spacing: 0.04em;
 }
-.form-input {
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 0.6rem;
-  padding: 0.75rem 1rem;
-  color: var(--on-surface);
-  font-family: inherit;
-  font-size: 0.9rem;
-  transition: var(--transition-smooth);
-  outline: none;
-  width: 100%;
-  box-sizing: border-box;
-}
-.form-input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(0,229,255,0.08);
-}
-.form-input::placeholder { color: var(--on-surface-variant); opacity: 0.6; }
-.form-select { cursor: pointer; appearance: none; }
-.form-select option { background: #1c1b1d; }
+.form-select { cursor: pointer; }
+.form-select option { background: var(--surface); color: var(--on-surface); }
 .form-textarea { resize: vertical; min-height: 120px; }
 
 .btn-submit {
@@ -399,14 +382,14 @@ const toggleFaq = (i) => {
   gap: 1rem;
   margin-top: 1.5rem;
   padding: 1.25rem 1.5rem;
-  background: rgba(0,229,255,0.07);
-  border: 1px solid rgba(0,229,255,0.25);
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.3);
   border-radius: 0.75rem;
   color: var(--on-surface);
 }
 .submit-success .material-symbols-outlined {
   font-size: 1.5rem;
-  color: var(--primary);
+  color: var(--success);
   flex-shrink: 0;
 }
 .submit-success p {
@@ -433,7 +416,7 @@ const toggleFaq = (i) => {
   cursor: pointer;
   transition: var(--transition-smooth);
 }
-.faq-item:hover { border-color: rgba(0,229,255,0.15); }
+.faq-item:hover { border-color: var(--primary); }
 .faq-question {
   display: flex;
   justify-content: space-between;
@@ -456,7 +439,7 @@ const toggleFaq = (i) => {
   line-height: 1.7;
   margin-top: 0.9rem;
   padding-top: 0.9rem;
-  border-top: 1px solid rgba(255,255,255,0.05);
+  border-top: 1px solid var(--outline-variant);
 }
 
 /* Transitions */

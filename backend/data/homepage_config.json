@@ -1,0 +1,13 @@
+{
+  "sections": [
+    "hero",
+    "brand",
+    "flashsale",
+    "products",
+    "testimonials",
+    "whyus"
+  ],
+  "showBrandSection": true,
+  "showTestimonials": true,
+  "showWhyUs": true
+}
