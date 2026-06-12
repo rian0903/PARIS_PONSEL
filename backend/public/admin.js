@@ -119,6 +119,14 @@ document.addEventListener('DOMContentLoaded', () => {
             // Close profile drawer if open
             closeProfileDrawer();
 
+            // Close mobile sidebar if open
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            if (sidebar && sidebar.classList.contains('open')) {
+                sidebar.classList.remove('open');
+                if (overlay) overlay.style.display = 'none';
+            }
+
             navLinks.forEach(l => l.classList.remove('active'));
             sections.forEach(s => s.classList.remove('active'));
 
@@ -385,6 +393,16 @@ async function fetchAnalytics() {
 
         renderPopularProducts(data.popularProducts || []);
         renderAbandonedCarts(data.abandonedCarts || []);
+
+        // Set auto-delete value
+        const themeRes = await fetch(`${API_URL}/theme`);
+        if (themeRes.ok) {
+            const themeData = await themeRes.json();
+            const autoDeleteSelect = document.getElementById('auto-delete-select');
+            if (autoDeleteSelect) {
+                autoDeleteSelect.value = themeData.cartAutoDeleteHours ?? 0;
+            }
+        }
     } catch (e) {
         console.error('Gagal memuat analitik:', e);
     }
@@ -412,7 +430,7 @@ function renderAbandonedCarts(carts) {
     const tbody = document.querySelector('#abandoned-carts-table tbody');
     tbody.innerHTML = '';
     if (carts.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Tidak ada keranjang terbengkalai saat ini</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Tidak ada keranjang terbengkalai saat ini</td></tr>';
         return;
     }
     carts.forEach(c => {
@@ -427,10 +445,58 @@ function renderAbandonedCarts(carts) {
             <td>${c.userEmail || '<span class="text-muted">Anonymous Guest</span>'}</td>
             <td>${itemCount} item</td>
             <td>${formatDate(c.updatedAt)}</td>
+            <td>
+                <button class="btn-icon btn-delete-cart" style="width: 32px; height: 32px;">
+                    <span class="material-symbols-outlined" style="font-size: 1.1rem;">delete</span>
+                </button>
+            </td>
         `;
+        tr.querySelector('.btn-delete-cart').addEventListener('click', () => deleteAbandonedCart(c.id));
         tbody.appendChild(tr);
     });
 }
+
+async function deleteAbandonedCart(id) {
+    if (confirm('Yakin ingin menghapus keranjang terbengkalai ini?')) {
+        try {
+            const res = await fetch(`${API_URL}/admin/abandoned-carts/${id}`, {
+                method: 'DELETE',
+                headers: getAuthHeaders()
+            });
+            if (res.ok) {
+                alert('Keranjang terbengkalai berhasil dihapus!');
+                fetchAnalytics();
+            } else {
+                const data = await res.json();
+                alert(data.error || 'Gagal menghapus keranjang');
+            }
+        } catch (error) {
+            console.error('Error deleting cart:', error);
+        }
+    }
+}
+
+async function saveAutoDeleteConfig() {
+    const select = document.getElementById('auto-delete-select');
+    if (!select) return;
+    const hours = Number(select.value);
+    try {
+        const res = await fetch(`${API_URL}/admin/site-settings`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ cartAutoDeleteHours: hours })
+        });
+        if (res.ok) {
+            alert(`Konfigurasi hapus otomatis disimpan: ${hours > 0 ? 'Setelah ' + hours + ' Jam' : 'Nonaktif'}`);
+        } else {
+            const data = await res.json();
+            alert(data.error || 'Gagal menyimpan konfigurasi');
+        }
+    } catch (error) {
+        console.error('Error saving config:', error);
+    }
+}
+window.saveAutoDeleteConfig = saveAutoDeleteConfig;
 
 // --- 2. PRODUCT MANAGEMENT ---
 async function fetchProducts() {
@@ -1429,27 +1495,65 @@ function renderOrdersTable(orders) {
 
     orders.forEach(order => {
         const tr = document.createElement('tr');
+        const isSelesai = order.status && (order.status.toLowerCase() === 'selesai' || order.status.toLowerCase() === 'pembayaran diterima');
+        
         tr.innerHTML = `
-            <td>#${order.orderId || order.id}</td>
+            <td>#${order.order_id || order.id}</td>
             <td>${order.date ? new Date(order.date).toLocaleString('id-ID') : '-'}</td>
-            <td>${order.customerName || 'Anonim'} <br> <small>${order.customerEmail || ''}</small></td>
-            <td>${formatRupiah(order.totalAmount || 0)}</td>
+            <td>${order.customer_name || 'Anonim'} <br> <small>${order.customer_email || ''}</small></td>
+            <td>${formatRupiah(order.total_amount || 0)}</td>
             <td><span style="padding: 4px 8px; background: rgba(0, 229, 255, 0.1); color: var(--primary); border-radius: 4px; font-size: 0.8em; font-weight: 700; text-transform: uppercase;">${order.status || 'Pending'}</span></td>
             <td>
-                <button class="btn-danger" onclick="deleteOrder('${order.id}')">Hapus/Selesai</button>
+                ${!isSelesai ? `<button class="btn-success btn-complete" style="margin-right: 4px; padding: 0.35rem 0.75rem; font-size: 0.75rem; border-radius: 6px; border: none; font-weight: 600; cursor: pointer;">Selesai</button>` : ''}
+                <button class="btn-danger btn-delete" style="padding: 0.35rem 0.75rem; font-size: 0.75rem; border-radius: 6px; border: none; font-weight: 600; cursor: pointer;">Hapus</button>
             </td>
         `;
+        
+        const btnComplete = tr.querySelector('.btn-complete');
+        if (btnComplete) {
+            btnComplete.addEventListener('click', () => completeOrder(order.order_id || order.id));
+        }
+        tr.querySelector('.btn-delete').addEventListener('click', () => deleteOrder(order.order_id || order.id));
+        
         tbody.appendChild(tr);
     });
 }
 
-async function deleteOrder(id) {
-    if (confirm('Tandai pesanan ini selesai dan hapus dari daftar?')) {
+async function completeOrder(id) {
+    if (confirm('Tandai pesanan ini sebagai selesai?')) {
         try {
-            await fetch(`${API_URL}/orders/${id}`, {
-                method: 'DELETE'
+            const res = await fetch(`${API_URL}/orders/${id}/status`, {
+                method: 'PUT',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ status: 'Selesai' })
             });
-            fetchOrders();
+            if (res.ok) {
+                alert('Pesanan berhasil diselesaikan!');
+                fetchOrders();
+            } else {
+                const data = await res.json();
+                alert(data.error || 'Gagal menyelesaikan pesanan');
+            }
+        } catch (error) {
+            console.error('Error completing order:', error);
+        }
+    }
+}
+
+async function deleteOrder(id) {
+    if (confirm('Yakin ingin menghapus pesanan ini secara permanen dari database?')) {
+        try {
+            const res = await fetch(`${API_URL}/orders/${id}`, {
+                method: 'DELETE',
+                headers: getAuthHeaders()
+            });
+            if (res.ok) {
+                alert('Pesanan berhasil dihapus!');
+                fetchOrders();
+            } else {
+                const data = await res.json();
+                alert(data.error || 'Gagal menghapus pesanan');
+            }
         } catch (error) {
             console.error('Error deleting order:', error);
         }

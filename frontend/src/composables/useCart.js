@@ -49,6 +49,7 @@ export function useCart() {
 
     const clearCart = () => {
         cartItems.value = []
+        localStorage.removeItem('paris_ponsel_cart_activity_id')
     }
 
     const cartTotal = computed(() =>

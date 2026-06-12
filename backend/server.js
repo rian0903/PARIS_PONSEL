@@ -500,21 +500,17 @@ app.put('/api/products/:id', requireAdmin, upload.single('image'), async (req, r
 
     if (req.file) {
       updateData.imageUrl = `/uploads/${req.file.filename}`;
-      // Hapus gambar lama jika ada dan bukan URL eksternal
+      // Hapus gambar lama secara async jika ada dan bukan URL eksternal
       if (existingProduct.imageUrl && existingProduct.imageUrl.startsWith('/uploads/')) {
         const oldPath = path.join(__dirname, 'public', existingProduct.imageUrl);
-        if (fs.existsSync(oldPath)) {
-          fs.unlinkSync(oldPath);
-        }
+        fs.promises.unlink(oldPath).catch(() => {});
       }
     } else if (bodyImageUrl !== undefined) {
       updateData.imageUrl = bodyImageUrl || null;
-      // Hapus gambar lama jika ada dan bukan URL eksternal
+      // Hapus gambar lama secara async jika ada dan bukan URL eksternal
       if (existingProduct.imageUrl && existingProduct.imageUrl.startsWith('/uploads/')) {
         const oldPath = path.join(__dirname, 'public', existingProduct.imageUrl);
-        if (fs.existsSync(oldPath)) {
-          fs.unlinkSync(oldPath);
-        }
+        fs.promises.unlink(oldPath).catch(() => {});
       }
     }
 
@@ -536,12 +532,10 @@ app.delete('/api/products/:id', requireAdmin, async (req, res) => {
       return res.status(404).json({ error: 'Produk tidak ditemukan.' });
     }
 
-    // Hapus gambar jika ada
+    // Hapus gambar jika ada secara async
     if (existingProduct.imageUrl && existingProduct.imageUrl.startsWith('/uploads/')) {
       const imgPath = path.join(__dirname, 'public', existingProduct.imageUrl);
-      if (fs.existsSync(imgPath)) {
-        fs.unlinkSync(imgPath);
-      }
+      fs.promises.unlink(imgPath).catch(() => {});
     }
 
     await prisma.product.delete({ where: { id: req.params.id } });
@@ -692,6 +686,28 @@ app.delete('/api/orders/:id', requireAuth, async (req, res) => {
   }
 });
 
+app.put('/api/orders/:id/status', requireAdmin, async (req, res) => {
+  try {
+    const { status } = req.body;
+    const order = await prisma.order.findFirst({
+      where: {
+        OR: [
+          { id: req.params.id },
+          { orderId: req.params.id }
+        ]
+      }
+    });
+    if (!order) return res.status(404).json({ error: 'Order not found' });
+    const updated = await prisma.order.update({
+      where: { id: order.id },
+      data: { status }
+    });
+    res.json({ message: 'Order status updated successfully', order: updated });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update order status' });
+  }
+});
+
 // ======= SELLS API =======
 app.get('/api/sells', async (req, res) => {
   try {
@@ -810,6 +826,10 @@ app.get('/api/admin/stats', requireAuth, async (req, res) => {
 const RAJAONGKIR_BASE_URL = process.env.RAJAONGKIR_BASE_URL || 'https://rajaongkir.komerce.id/api/v1';
 const RAJAONGKIR_ORIGIN_CITY_ID = process.env.RAJAONGKIR_ORIGIN_CITY_ID || '49';
 
+// In-memory cache for RajaOngkir provinces and cities to improve responsiveness
+let provincesCache = null;
+const citiesCache = {};
+
 const roGet = async (path) => {
   const fullUrl = `${RAJAONGKIR_BASE_URL}${path}`;
   const res = await fetch(fullUrl, {
@@ -841,9 +861,18 @@ const roPost = async (path, bodyData) => {
 
 app.get('/api/shipping/provinces', async (req, res) => {
   try {
-    const data = await roGet('/destination/province');
-    const results = data?.data || data?.rajaongkir?.results || [];
-    res.json(results);
+    let results = provincesCache;
+    if (!results) {
+      const data = await roGet('/destination/province');
+      results = data?.data || data?.rajaongkir?.results || [];
+      provincesCache = results;
+    }
+    // Map to normalized id and name expected by frontend
+    const mapped = results.map(p => ({
+      id: p.province_id || p.id,
+      name: p.province || p.name
+    }));
+    res.json(mapped);
   } catch (err) {
     res.status(500).json({ error: 'Gagal mengambil data provinsi.', details: err.message });
   }
@@ -851,11 +880,20 @@ app.get('/api/shipping/provinces', async (req, res) => {
 
 app.get('/api/shipping/cities', async (req, res) => {
   try {
-    const { province_id } = req.query;
-    const path = province_id ? `/destination/city/${province_id}` : '/destination/city/0';
-    const data = await roGet(path);
-    const results = data?.data || data?.rajaongkir?.results || [];
-    res.json(results);
+    const provinceId = req.query.province_id || '0';
+    let results = citiesCache[provinceId];
+    if (!results) {
+      const path = provinceId !== '0' ? `/destination/city/${provinceId}` : '/destination/city/0';
+      const data = await roGet(path);
+      results = data?.data || data?.rajaongkir?.results || [];
+      citiesCache[provinceId] = results;
+    }
+    // Map to normalized id and name expected by frontend
+    const mapped = results.map(c => ({
+      id: c.city_id || c.id,
+      name: c.city_name ? `${c.type || ''} ${c.city_name}`.trim() : c.name
+    }));
+    res.json(mapped);
   } catch (err) {
     res.status(500).json({ error: 'Gagal mengambil data kota.', details: err.message });
   }
@@ -885,8 +923,12 @@ app.post('/api/shipping/cost', async (req, res) => {
 
 app.get('/api/shipping/origin', async (req, res) => {
   try {
-    const data = await roGet(`/destination/city/0`);
-    const results = data?.data || data?.rajaongkir?.results || [];
+    let results = citiesCache['0'];
+    if (!results) {
+      const data = await roGet(`/destination/city/0`);
+      results = data?.data || data?.rajaongkir?.results || [];
+      citiesCache['0'] = results;
+    }
     const originCity = results.find(c => c.city_id === RAJAONGKIR_ORIGIN_CITY_ID || c.city_id === Number(RAJAONGKIR_ORIGIN_CITY_ID));
     res.json({ configured_city_id: RAJAONGKIR_ORIGIN_CITY_ID, city_data: originCity || null, all_count: results.length });
   } catch (err) {
@@ -1092,9 +1134,7 @@ app.delete('/api/banners/:id', requireAdmin, async (req, res) => {
     const existingBanner = await prisma.banner.findUnique({ where: { id: req.params.id } });
     if (existingBanner && existingBanner.imageUrl && existingBanner.imageUrl.startsWith('/uploads/')) {
       const imgPath = path.join(__dirname, 'public', existingBanner.imageUrl);
-      if (fs.existsSync(imgPath)) {
-        fs.unlinkSync(imgPath);
-      }
+      fs.promises.unlink(imgPath).catch(() => {});
     }
     await prisma.banner.delete({ where: { id: req.params.id } });
     res.json({ message: 'Banner deleted successfully' });
@@ -1424,9 +1464,7 @@ app.delete('/api/products/variants/:variantId', requireAdmin, async (req, res) =
     const existingVariant = await prisma.productVariant.findUnique({ where: { id: req.params.variantId } });
     if (existingVariant && existingVariant.imageUrl && existingVariant.imageUrl.startsWith('/uploads/')) {
       const imgPath = path.join(__dirname, 'public', existingVariant.imageUrl);
-      if (fs.existsSync(imgPath)) {
-        fs.unlinkSync(imgPath);
-      }
+      fs.promises.unlink(imgPath).catch(() => {});
     }
     await prisma.productVariant.delete({ where: { id: req.params.variantId } });
     res.json({ message: 'Variant deleted successfully' });
@@ -1438,13 +1476,36 @@ app.delete('/api/products/variants/:variantId', requireAdmin, async (req, res) =
 // ======= ANALYTICS & ABANDONED CART API =======
 app.post('/api/analytics/cart', async (req, res) => {
   try {
-    const { userEmail, items, isConverted } = req.body;
+    const { cartActivityId, userEmail, items, isConverted } = req.body;
     if (!items) return res.status(400).json({ error: 'Items are required' });
 
     const itemsStr = typeof items === 'string' ? items : JSON.stringify(items);
     
-    let activity;
-    if (userEmail) {
+    let activity = null;
+
+    // 1. Try to find by activity ID first if provided
+    if (cartActivityId) {
+      try {
+        const existing = await prisma.cartActivity.findUnique({
+          where: { id: cartActivityId }
+        });
+        if (existing) {
+          activity = await prisma.cartActivity.update({
+            where: { id: existing.id },
+            data: {
+              items: itemsStr,
+              userEmail: userEmail || existing.userEmail, // graduate guest to user if logged in
+              isConverted: isConverted !== undefined ? Boolean(isConverted) : existing.isConverted
+            }
+          });
+        }
+      } catch (err) {
+        console.warn('Error querying cartActivityId:', err);
+      }
+    }
+
+    // 2. If not found by ID, but userEmail is provided, check if they have an active unconverted cart
+    if (!activity && userEmail) {
       const existing = await prisma.cartActivity.findFirst({
         where: { userEmail, isConverted: false }
       });
@@ -1459,6 +1520,7 @@ app.post('/api/analytics/cart', async (req, res) => {
       }
     }
 
+    // 3. Otherwise, create a new cart activity
     if (!activity) {
       activity = await prisma.cartActivity.create({
         data: {
@@ -1473,6 +1535,17 @@ app.post('/api/analytics/cart', async (req, res) => {
   } catch (error) {
     console.error('Cart Activity log error:', error);
     res.status(500).json({ error: 'Failed to log cart activity' });
+  }
+});
+
+app.delete('/api/admin/abandoned-carts/:id', requireAdmin, async (req, res) => {
+  try {
+    await prisma.cartActivity.delete({
+      where: { id: req.params.id }
+    });
+    res.json({ message: 'Cart activity deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete cart activity' });
   }
 });
 
@@ -1541,6 +1614,7 @@ const siteSettingsPath = path.join(__dirname, 'data', 'site_settings.json');
 const defaultSiteSettings = {
   defaultTheme: 'bright',
   showThemeSwitcher: true,
+  cartAutoDeleteHours: 0, // 0 = disabled / manual delete only
   primaryColor: null,
   secondaryColor: null,
   seasonTheme: 'default',
@@ -1591,9 +1665,9 @@ function loadSiteSettings() {
   }
 }
 
-function saveSiteSettings() {
+async function saveSiteSettings() {
   try {
-    fs.writeFileSync(siteSettingsPath, JSON.stringify(siteSettings, null, 2), 'utf8');
+    await fs.promises.writeFile(siteSettingsPath, JSON.stringify(siteSettings, null, 2), 'utf8');
   } catch (error) {
     console.error('Failed to save site settings:', error);
   }
@@ -1601,16 +1675,41 @@ function saveSiteSettings() {
 
 loadSiteSettings();
 
+// Auto-cleanup for abandoned carts
+async function autoCleanupAbandonedCarts() {
+  try {
+    const hours = Number(siteSettings.cartAutoDeleteHours || 0);
+    if (hours > 0) {
+      const threshold = new Date(Date.now() - hours * 60 * 60 * 1000);
+      const deleted = await prisma.cartActivity.deleteMany({
+        where: {
+          isConverted: false,
+          updatedAt: { lt: threshold }
+        }
+      });
+      if (deleted.count > 0) {
+        console.log(`🧹 Auto-cleanup: Deleted ${deleted.count} abandoned carts older than ${hours} hours.`);
+      }
+    }
+  } catch (error) {
+    console.error('Auto-cleanup failed:', error);
+  }
+}
+
+// Run cleanup immediately and then every 15 minutes
+autoCleanupAbandonedCarts();
+setInterval(autoCleanupAbandonedCarts, 15 * 60 * 1000);
+
 app.get('/api/theme', (req, res) => {
   res.json(siteSettings);
 });
 
-app.put('/api/theme', requireAdmin, (req, res) => {
+app.put('/api/theme', requireAdmin, async (req, res) => {
   const { primaryColor, secondaryColor, seasonTheme } = req.body;
   if (primaryColor) siteSettings.primaryColor = primaryColor;
   if (secondaryColor) siteSettings.secondaryColor = secondaryColor;
   if (seasonTheme !== undefined) siteSettings.seasonTheme = seasonTheme;
-  saveSiteSettings();
+  await saveSiteSettings();
   res.json(siteSettings);
 });
 
@@ -1666,8 +1765,8 @@ app.get('/api/admin/site-settings', requireAdmin, (req, res) => {
   res.json(siteSettings);
 });
 
-app.put('/api/admin/site-settings', requireAdmin, (req, res) => {
-  const { defaultTheme, showThemeSwitcher, primaryColor, secondaryColor, seasonTheme, brandHighlight, categoryNavigation, footer, promoPopup, whyUs } = req.body;
+app.put('/api/admin/site-settings', requireAdmin, async (req, res) => {
+  const { defaultTheme, showThemeSwitcher, primaryColor, secondaryColor, seasonTheme, brandHighlight, categoryNavigation, footer, promoPopup, whyUs, cartAutoDeleteHours } = req.body;
   if (defaultTheme !== undefined && ['dark', 'bright'].includes(defaultTheme)) {
     siteSettings.defaultTheme = defaultTheme;
   }
@@ -1686,7 +1785,10 @@ app.put('/api/admin/site-settings', requireAdmin, (req, res) => {
   if (whyUs !== undefined && Array.isArray(whyUs)) {
     siteSettings.whyUs = whyUs;
   }
-  saveSiteSettings();
+  if (cartAutoDeleteHours !== undefined) {
+    siteSettings.cartAutoDeleteHours = Number(cartAutoDeleteHours);
+  }
+  await saveSiteSettings();
   res.json({ message: 'Site settings updated', settings: siteSettings });
 });
 
@@ -1715,9 +1817,9 @@ function loadHomepageConfig() {
   }
 }
 
-function saveHomepageConfig() {
+async function saveHomepageConfig() {
   try {
-    fs.writeFileSync(homepageConfigPath, JSON.stringify(homepageConfig, null, 2), 'utf8');
+    await fs.promises.writeFile(homepageConfigPath, JSON.stringify(homepageConfig, null, 2), 'utf8');
   } catch (error) {
     console.error('Failed to save homepage config:', error);
   }
@@ -1729,13 +1831,13 @@ app.get('/api/homepage-config', (req, res) => {
   res.json(homepageConfig);
 });
 
-app.put('/api/admin/homepage-config', requireAdmin, (req, res) => {
+app.put('/api/admin/homepage-config', requireAdmin, async (req, res) => {
   const { sections, showBrandSection, showTestimonials, showWhyUs } = req.body;
   if (sections && Array.isArray(sections)) homepageConfig.sections = sections;
   if (showBrandSection !== undefined) homepageConfig.showBrandSection = Boolean(showBrandSection);
   if (showTestimonials !== undefined) homepageConfig.showTestimonials = Boolean(showTestimonials);
   if (showWhyUs !== undefined) homepageConfig.showWhyUs = Boolean(showWhyUs);
-  saveHomepageConfig();
+  await saveHomepageConfig();
   res.json({ message: 'Homepage config updated', config: homepageConfig });
 });
 

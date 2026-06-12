@@ -79,7 +79,7 @@
         <header class="topbar">
             <div style="display:flex;align-items:center;gap:1rem;">
                 <!-- Mobile Hamburger -->
-                <button id="sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')"
+                <button id="sidebar-toggle"
                     style="display:none;background:none;border:1px solid var(--border);border-radius:8px;padding:0.45rem;cursor:pointer;color:var(--text-primary);align-items:center;justify-content:center;">
                     <span class="material-symbols-outlined" style="font-size:1.25rem;">menu</span>
                 </button>
@@ -170,10 +170,24 @@
 
                     <!-- Abandoned Carts -->
                     <div class="glass-card analytics-col">
-                        <h3 class="section-title">
-                            <span class="material-symbols-outlined" style="color:var(--warning);font-size:1.15rem;">shopping_cart_off</span>
-                            Keranjang Terbengkalai
-                        </h3>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
+                            <h3 class="section-title" style="margin-bottom:0;">
+                                <span class="material-symbols-outlined" style="color:var(--warning);font-size:1.15rem;">shopping_cart_off</span>
+                                Keranjang Terbengkalai
+                            </h3>
+                            <div style="display:flex; align-items:center; gap:0.4rem; font-size:0.8rem;">
+                                <label for="auto-delete-select" style="font-weight:600; color:var(--text-secondary);">Hapus Otomatis:</label>
+                                <select id="auto-delete-select" class="form-input" style="width:140px; padding:0.3rem 0.5rem; height:32px; font-size:0.75rem; border-radius:8px;" onchange="saveAutoDeleteConfig()">
+                                    <option value="0">Nonaktif</option>
+                                    <option value="1">Setelah 1 Jam</option>
+                                    <option value="6">Setelah 6 Jam</option>
+                                    <option value="12">Setelah 12 Jam</option>
+                                    <option value="24">Setelah 24 Jam</option>
+                                    <option value="72">Setelah 3 Hari</option>
+                                    <option value="168">Setelah 7 Hari</option>
+                                </select>
+                            </div>
+                        </div>
                         <div class="table-container">
                             <table id="abandoned-carts-table">
                                 <thead>
@@ -181,6 +195,7 @@
                                         <th>User Email</th>
                                         <th>Item</th>
                                         <th>Terakhir Update</th>
+                                        <th>Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>

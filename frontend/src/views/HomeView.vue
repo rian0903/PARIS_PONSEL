@@ -3,7 +3,7 @@
     <template v-for="sectionKey in homepageConfig.sections" :key="sectionKey">
       <!-- ===== HERO BANNER SECTION ===== -->
       <section v-if="sectionKey === 'hero'" class="hero-section">
-        <div class="container">
+        <div class="container" style="position: relative; z-index: 2;">
           <div class="hero-layout">
             <!-- MAIN BANNER (left) -->
             <div class="hero-main-banner">
@@ -863,11 +863,15 @@ onUnmounted(() => {
    =================================================== */
 .hero-section {
   padding: 1.5rem 0 2rem;
+  position: relative;
+  overflow: hidden;
 }
 .hero-layout {
   display: grid;
   grid-template-columns: 1fr;
   gap: 1rem;
+  position: relative;
+  z-index: 2;
 }
 @media (min-width: 1024px) {
   .hero-layout { grid-template-columns: 2fr 1fr; }

@@ -1,6 +1,7 @@
 {
   "defaultTheme": "bright",
   "showThemeSwitcher": true,
+  "cartAutoDeleteHours": 1,
   "primaryColor": "#00E5FF",
   "secondaryColor": "#00838F",
   "seasonTheme": "harbolnas",

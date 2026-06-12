@@ -5,7 +5,7 @@
       <div class="container top-header-inner">
         <div class="top-header-left">
           <span class="material-symbols-outlined" style="font-size:14px">location_on</span>
-          <span>Jl. Contoh No.1, Jakarta · <strong>Buka 09.00–21.00</strong></span>
+          <span>Jl. T.Panglima Polem No.10 Peunayong, Banda Aceh · <strong>Buka 09.30–21.30</strong></span>
           <span class="top-separator">|</span>
           <span>Gratis Ongkir min. Rp 200.000</span>
         </div>
@@ -277,18 +277,27 @@
             <ul class="footer-links footer-contact">
               <li>
                 <span class="material-symbols-outlined" style="font-size:16px">support_agent</span>
-                <span>WhatsApp: <a v-if="footerData.whatsapp" :href="footerData.whatsapp" target="_blank" style="color:var(--footer-text);text-decoration:none;">{{ getWhatsappDisplay(footerData.whatsapp) }}</a><span v-else>0812-3456-7890</span></span>
+                <span>WhatsApp: <a href="https://wa.me/6282272002493" target="_blank" style="color:var(--footer-text);text-decoration:none;">0822-7200-2493</a></span>
               </li>
               <li>
                 <span class="material-symbols-outlined" style="font-size:16px">schedule</span>
-                <span>Senin–Sabtu, 09.00–21.00</span>
+                <span>Buka: 09.30–21.30</span>
               </li>
               <li>
                 <span class="material-symbols-outlined" style="font-size:16px">mail</span>
-                <span>cs@parisponsel.id</span>
+                <span>ponselparis701@gmail.com</span>
+              </li>
+              <li>
+                <span class="material-symbols-outlined" style="font-size:16px">location_on</span>
+                <span style="font-size: 11px; line-height: 1.4;">PARIS Cellular, Jl. T.Panglima Polem No.10 Peunayong, Banda Aceh</span>
               </li>
             </ul>
           </div>
+        </div>
+        <!-- Store Map Section -->
+        <div class="footer-map-section" style="margin-top: 2.5rem; margin-bottom: 1rem;">
+          <h3 class="footer-col-title" style="margin-bottom: 1rem;">Lokasi Toko Kami</h3>
+          <MapComponent />
         </div>
       </div>
 
@@ -371,6 +380,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from './composables/useAuth'
 import { useCart } from './composables/useCart'
 import { useTheme } from './composables/useTheme'
+import MapComponent from './components/ui/MapComponent.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -518,10 +528,11 @@ const fetchTheme = async () => {
 // Cart Analytics
 const syncCartAnalytics = async (newItems) => {
   try {
-    await fetch('/api/analytics/cart', {
+    const res = await fetch('/api/analytics/cart', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        cartActivityId: localStorage.getItem('paris_ponsel_cart_activity_id') || null,
         userEmail: user.value ? user.value.email : null,
         items: newItems.map(item => ({
           productId: item.productId,
@@ -531,6 +542,12 @@ const syncCartAnalytics = async (newItems) => {
         }))
       })
     })
+    if (res.ok) {
+      const data = await res.json()
+      if (data && data.id) {
+        localStorage.setItem('paris_ponsel_cart_activity_id', data.id)
+      }
+    }
   } catch (err) { /* non-critical */ }
 }
 

@@ -73,17 +73,15 @@
       </form>
 
       <Transition name="fade">
-        <div v-if="errorMessage" class="error-msg">
-          <span class="material-symbols-outlined error-icon">error</span>
+        <Alert v-if="errorMessage" variant="destructive" appearance="light" close @close="errorMessage = ''" style="margin-top: 1.5rem;">
           {{ errorMessage }}
-        </div>
+        </Alert>
       </Transition>
       
       <Transition name="fade">
-        <div v-if="successMessage" class="success-msg">
-          <span class="material-symbols-outlined success-icon">check_circle</span>
+        <Alert v-if="successMessage" variant="success" appearance="light" style="margin-top: 1.5rem;">
           {{ successMessage }}
-        </div>
+        </Alert>
       </Transition>
     </div>
   </div>
@@ -92,6 +90,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useAuth } from '../composables/useAuth'
+import Alert from '../components/ui/Alert.vue'
 
 const { user, loginWithGoogle } = useAuth()
 const loading = ref(false)

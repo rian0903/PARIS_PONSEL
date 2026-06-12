@@ -101,9 +101,9 @@
           </div>
 
           <!-- Error loading cost -->
-          <div v-else-if="shippingError" class="shipping-error">
-            <span class="material-symbols-outlined">error</span> {{ shippingError }}
-          </div>
+          <Alert v-else-if="shippingError" variant="destructive" appearance="light" style="margin-bottom: 1rem;">
+            {{ shippingError }}
+          </Alert>
 
           <!-- Services Available -->
           <div v-else-if="shippingServices.length > 0" class="shipping-services">
@@ -200,9 +200,9 @@
               <button v-if="!appliedCoupon" class="btn-outline btn-sm px-3 ml-2" @click="applyCoupon" :disabled="!couponCodeInput.trim()">Gunakan</button>
               <button v-else class="btn-clear-coupon btn-sm px-3 ml-2" @click="removeCoupon">Hapus</button>
             </div>
-            <div v-if="couponMessage" class="coupon-message mt-2" :class="couponStatus">
+            <Alert v-if="couponMessage" :variant="couponStatus === 'success' ? 'success' : 'destructive'" appearance="light" style="margin-top: 0.5rem;">
               {{ couponMessage }}
-            </div>
+            </Alert>
           </div>
 
           <div class="divider"></div>
@@ -212,9 +212,9 @@
             <strong class="text-primary font-headline">Rp {{ formatPrice(grandTotal) }}</strong>
           </div>
 
-          <div v-if="errorMsg" class="error-box">
-            <span class="material-symbols-outlined">error</span> {{ errorMsg }}
-          </div>
+          <Alert v-if="errorMsg" variant="destructive" appearance="light" style="margin-bottom: 1rem;">
+            {{ errorMsg }}
+          </Alert>
 
           <button
             id="btn-bayar-sekarang"
@@ -254,6 +254,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCart } from '../composables/useCart'
 import { useAuth } from '../composables/useAuth'
+import Alert from '../components/ui/Alert.vue'
 
 const router = useRouter()
 const { cartItems, cartTotal, clearCart, addToCart } = useCart()
